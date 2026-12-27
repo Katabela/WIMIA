@@ -10,6 +10,8 @@ class Config:
     SESSION_COOKIE_SAMESITE = "Lax"
     SESSION_COOKIE_SECURE = os.environ.get("ENV", "production") != "development"
 
+    PREVIEW_MODE = os.environ.get("WIMIA_PREVIEW_MODE") == "1"
+
     DOMAIN_URL = os.environ.get("DOMAIN_URL", "")
 
     # Email config (optional, for future use)

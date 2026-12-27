@@ -28,6 +28,10 @@ def render_email_template(template_name, **kwargs):
         raise
 
 def send_email(to_email, subject, template_name, reply_to=None, **kwargs):
+    # Staging never contacts Gmail or sends external email.
+    if os.getenv("WIMIA_PREVIEW_MODE") == "1":
+        print("Preview mode: outgoing email is disabled.")
+        return False
     creds = Credentials(
         token=None,
         client_id=GMAIL_CLIENT_ID,
