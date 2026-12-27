@@ -1,6 +1,6 @@
-<!doctype html><html lang="en"><body style="margin:0;background:#f3f6f7;font-family:Arial,sans-serif;color:#172b39">
-<div style="max-width:620px;margin:24px auto;background:#fff;border:1px solid #dce4e8;border-radius:15px;padding:30px">
-<p style="font-weight:bold;letter-spacing:2px;color:#116c6d">WIMIA</p>
+<!doctype html><html lang="en"><body style="margin:0;background:#f5f5f5;font-family:Arial,sans-serif;color:#151515">
+<div style="max-width:620px;margin:24px auto;background:#fff;border:1px solid #dedede;border-radius:15px;padding:30px">
+<p style="font-weight:bold;letter-spacing:2px;color:#5929a3">WIMIA</p>
 <h1 style="font-size:26px">{{ title }}</h1>
 <p>Hi {{ fullname }},</p>
 {% if event %}<h2>{{ event.name }}</h2><p>{{ dates }} · {{ event.location }}</p>
@@ -21,5 +21,5 @@ Return: {{ flight.flight_return_datetime.strftime('%b %d, %Y %I:%M %p') if fligh
 {% if event.coach_email %}<p>Questions? Email {{ event.coach_name or 'your event coordinator' }} at {{ event.coach_email }}.</p>{% endif %}
 {% if event.emergency_contact %}<p>Emergency contact: {{ event.emergency_contact }}</p>{% endif %}
 {% else %}<p>You've been invited to join WIMIA. Activate your account to access assigned events.</p>{% endif %}
-<p style="margin:26px 0"><a href="{{ link }}" style="display:inline-block;background:#116c6d;color:white;padding:14px 22px;border-radius:8px;text-decoration:none;font-weight:bold">{{ 'Activate your account' if pending else 'Open WIMIA' }}</a></p>
-<p style="color:#526674;font-size:13px">{{ 'Your activation link expires in seven days. Ask your coordinator to resend it if needed.' if pending else 'Your dashboard contains the latest itinerary.' }}</p></div></body></html>
+<p style="margin:26px 0"><a href="{{ link }}" style="display:inline-block;background:#5929a3;color:white;padding:14px 22px;border-radius:8px;text-decoration:none;font-weight:bold">{{ 'Activate your account' if pending else 'Open WIMIA' }}</a></p>
+<p style="color:#626262;font-size:13px">{{ 'Your activation link expires in seven days. Ask your coordinator to resend it if needed.' if pending else 'Your dashboard contains the latest itinerary.' }}</p></div></body></html>

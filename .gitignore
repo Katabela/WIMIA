@@ -9,3 +9,7 @@ credentials.json
 *.pyc
 instance/*.db
 instance/uploads/
+
+# Local SQLite preview database
+preview.db
+preview.db-*
