@@ -1,16 +1,16 @@
-{% extends 'auth/auth_base.html' %} {% block auth_title %}Welcome Back!{%
-endblock %} {% block auth_subtitle %}Let’s get you to your itinerary ✈️{%
+{% extends 'auth/auth_base.html' %} {% block auth_title %}Welcome back{%
+endblock %} {% block auth_subtitle %}Sign in to manage or view your itineraries.{%
 endblock %} {% block auth_content %}
 <form method="POST">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
   <div class="mb-3">
     <label for="email">Email</label>
-    <input type="email" name="email" class="form-control" required />
+    <input type="email" id="email" name="email" autocomplete="email" class="form-control" required />
   </div>
 
   <div class="mb-3">
     <label for="password">Password</label>
-    <input type="password" name="password" class="form-control" required />
+    <input type="password" id="password" name="password" autocomplete="current-password" class="form-control" required />
   </div>
 
   <div class="form-check mb-3">
@@ -20,10 +20,10 @@ endblock %} {% block auth_content %}
       name="remember"
       id="remember"
     />
-    <label class="form-check-label" for="remember">Remember Me</label>
+    <label class="form-check-label" for="remember">Keep me signed in</label>
   </div>
 
-  <button type="submit" class="btn btn-primary w-100">Log In</button>
+  <button type="submit" class="btn btn-primary w-100">Sign in</button>
 </form>
 <p class="text-center mt-3">
   Don’t have an account?

@@ -1,11 +1,2 @@
-{% extends "partials/base.html" %} {% block title %}Edit Event{% endblock %} {%
-block content %}
-<div class="container mt-4">
-  <h2>Edit Event</h2>
-  <form method="POST" enctype="multipart/form-data">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-    {% include "admin/_event_form.html" %}
-    <button type="submit" class="btn btn-primary">Update Event</button>
-  </form>
-</div>
-{% endblock %}
+{% extends 'partials/base.html' %}{% block title %}Edit itinerary | WIMIA{% endblock %}
+{% block content %}<div class="container page-shell"><a class="back-link" href="{{ url_for('admin.dashboard') }}">← Manage events</a><header class="page-header"><div><div class="eyebrow">Edit itinerary</div><h1>{{ event.name }}</h1><p class="muted">Review your event details and publish updates when ready.</p></div></header><form method="post" enctype="multipart/form-data"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% include 'admin/_event_form.html' %}</form></div>{% endblock %}

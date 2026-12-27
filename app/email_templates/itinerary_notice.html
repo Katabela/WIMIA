@@ -1,0 +1,25 @@
+<!doctype html><html lang="en"><body style="margin:0;background:#f3f6f7;font-family:Arial,sans-serif;color:#172b39">
+<div style="max-width:620px;margin:24px auto;background:#fff;border:1px solid #dce4e8;border-radius:15px;padding:30px">
+<p style="font-weight:bold;letter-spacing:2px;color:#116c6d">WIMIA</p>
+<h1 style="font-size:26px">{{ title }}</h1>
+<p>Hi {{ fullname }},</p>
+{% if event %}<h2>{{ event.name }}</h2><p>{{ dates }} · {{ event.location }}</p>
+{% if kind == 'cancelled' %}<p>This event has been cancelled. Please contact your event coordinator with questions.</p>
+{% else %}
+<p>{% if kind == 'week' %}Your trip is coming up. Review your travel details and prepare your packing list.{% elif kind == 'day' %}Your trip starts tomorrow. Double-check your departure time and arrangements.{% elif kind == 'updated' %}Your itinerary has changed. Please review the current details below.{% else %}Your itinerary is ready to review.{% endif %}</p>
+{% if flights %}<h3>Your flights</h3>{% for flight in flights %}<p><strong>{{ flight.flight_airline or 'Flight' }} {{ flight.flight_number or '' }}</strong><br>
+{{ flight.departure_airport or 'Departure airport to be confirmed' }} → {{ flight.arrival_airport or 'Arrival airport to be confirmed' }}<br>
+Departure: {{ flight.flight_departure_datetime.strftime('%b %d, %Y %I:%M %p') if flight.flight_departure_datetime else 'To be confirmed' }}<br>
+Return: {{ flight.flight_return_datetime.strftime('%b %d, %Y %I:%M %p') if flight.flight_return_datetime else 'To be confirmed' }}<br>
+{{ flight.flight_bag_info or '' }} {{ flight.travel_notes or '' }}</p>{% endfor %}{% endif %}
+<p>Flight times are local to the airport. Verify them with your airline.</p>
+{% if event.accommodation_name %}<h3>Accommodation</h3><p>{{ event.accommodation_name }}<br>{{ event.accommodation_address or '' }}</p>{% endif %}
+{% if event.rental_car_info or event.alternate_travel %}<h3>Ground transportation</h3><p>{{ event.rental_car_info or '' }} {{ event.alternate_travel or '' }}</p>{% endif %}
+<h3>Event schedule ({{ event.timezone }})</h3><ul>{% for day in event.event_days|sort(attribute='start_datetime') %}<li>{{ day.start_datetime.strftime('%a %b %d, %I:%M %p') }} – {{ day.end_datetime.strftime('%b %d, %I:%M %p') }}</li>{% endfor %}</ul>
+<h3>Packing checklist</h3><ul>{% for item in packing %}<li>{{ item }}</li>{% endfor %}</ul>
+{% endif %}
+{% if event.coach_email %}<p>Questions? Email {{ event.coach_name or 'your event coordinator' }} at {{ event.coach_email }}.</p>{% endif %}
+{% if event.emergency_contact %}<p>Emergency contact: {{ event.emergency_contact }}</p>{% endif %}
+{% else %}<p>You've been invited to join WIMIA. Activate your account to access assigned events.</p>{% endif %}
+<p style="margin:26px 0"><a href="{{ link }}" style="display:inline-block;background:#116c6d;color:white;padding:14px 22px;border-radius:8px;text-decoration:none;font-weight:bold">{{ 'Activate your account' if pending else 'Open WIMIA' }}</a></p>
+<p style="color:#526674;font-size:13px">{{ 'Your activation link expires in seven days. Ask your coordinator to resend it if needed.' if pending else 'Your dashboard contains the latest itinerary.' }}</p></div></body></html>

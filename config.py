@@ -10,6 +10,8 @@ class Config:
     SESSION_COOKIE_SAMESITE = "Lax"
     SESSION_COOKIE_SECURE = os.environ.get("ENV", "production") != "development"
 
+    DOMAIN_URL = os.environ.get("DOMAIN_URL", "")
+
     # Email config (optional, for future use)
     MAIL_SERVER = 'smtp.gmail.com'
     MAIL_PORT = 587

@@ -15,7 +15,8 @@ def create_app():
         raise RuntimeError("SECRET_KEY must be configured")
     if not app.config.get("SQLALCHEMY_DATABASE_URI"):
         raise RuntimeError("DATABASE_URL or DATABASE_URI must be configured")
-    app.jinja_env.globals.update(enumerate=enumerate)
+    from app.itineraries import event_dates
+    app.jinja_env.globals.update(enumerate=enumerate, event_dates=event_dates)
 
     db.init_app(app)
     mail.init_app(app)
@@ -31,6 +32,8 @@ def create_app():
     app.register_blueprint(auth, url_prefix="/auth")
     app.register_blueprint(web)
     app.register_blueprint(admin.admin_bp)
+    from app.notifications import register_commands
+    register_commands(app)
 
     @app.get("/health")
     def health():

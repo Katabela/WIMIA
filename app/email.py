@@ -1,5 +1,7 @@
 import os
 import base64
+from email.message import EmailMessage
+from jinja2 import select_autoescape
 from dotenv import load_dotenv
 from googleapiclient.discovery import build
 from google.oauth2.credentials import Credentials
@@ -15,7 +17,7 @@ GMAIL_REFRESH_TOKEN = os.getenv("GMAIL_REFRESH_TOKEN")
 EMAIL_SENDER = os.getenv("EMAIL_SENDER") or "no-reply@WIMIA.com"
 EMAIL_SENDER_NAME = "WIMIA Team"  # or os.getenv("EMAIL_SENDER_NAME")
 
-env = Environment(loader=FileSystemLoader("app/email_templates"))
+env = Environment(loader=FileSystemLoader(os.path.join(os.path.dirname(__file__), "email_templates")), autoescape=select_autoescape(["html"]))
 
 def render_email_template(template_name, **kwargs):
     try:
@@ -23,9 +25,9 @@ def render_email_template(template_name, **kwargs):
         return template.render(**kwargs)
     except Exception as e:
         print(f"Template rendering error: {e}")
-        return "<p>Error loading template</p>"
+        raise
 
-def send_email(to_email, subject, template_name, **kwargs):
+def send_email(to_email, subject, template_name, reply_to=None, **kwargs):
     creds = Credentials(
         token=None,
         client_id=GMAIL_CLIENT_ID,
@@ -49,13 +51,15 @@ def send_email(to_email, subject, template_name, **kwargs):
         html_body = render_email_template(template_name, **kwargs)
         subject = subject.replace("\n", "").replace("\r", "")
 
-        raw_message = base64.urlsafe_b64encode(
-            f"From: {EMAIL_SENDER_NAME} <{EMAIL_SENDER}>\r\n"
-            f"To: {to_email}\r\n"
-            f"Subject: {subject}\r\n"
-            f"Content-Type: text/html; charset=UTF-8\r\n\r\n"
-            f"{html_body}".encode("utf-8")
-        ).decode("utf-8")
+        message = EmailMessage()
+        message["From"] = f"{EMAIL_SENDER_NAME} <{EMAIL_SENDER}>"
+        message["To"] = to_email
+        message["Subject"] = subject
+        if reply_to:
+            message["Reply-To"] = reply_to
+        message.set_content("Open this message in an HTML-capable email client to view your itinerary.")
+        message.add_alternative(html_body, subtype="html")
+        raw_message = base64.urlsafe_b64encode(message.as_bytes()).decode("ascii")
 
         service.users().messages().send(userId="me", body={"raw": raw_message}).execute()
         print(f"✅ Email sent to {to_email}")

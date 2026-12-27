@@ -1,127 +1,29 @@
-{% extends 'partials/base.html' %} {% block content %}
-<div class="container mt-5 text-white">
-  <a href="{{ url_for('main.dashboard') }}" class="btn btn-outline-light mt-3"
-    >⬅ Back to Dashboard</a
-  >
-  <h2>{{ event.name }}</h2>
-  {% set sorted_days = event.event_days | sort(attribute='start_datetime') %}
-  <p class="lead">
-    {{ event.location }}{% if sorted_days %} | {{
-    sorted_days[0].start_datetime.strftime('%b %d, %Y %I:%M %p') }} → {{
-    sorted_days[-1].end_datetime.strftime('%b %d, %Y %I:%M %p') }}{% endif %}
-  </p>
-
-  <div class="row mt-4">
-    <div class="col-md-6">
-      <h5>Flight Info</h5>
-      {% if event.flights %}
-      <div class="accordion" id="flightInfoAccordion">
-        {% for i, flight in enumerate(event.flights) %}
-        <div class="accordion-item bg-dark text-white">
-          <h2 class="accordion-header" id="heading{{ i }}">
-            <button
-              class="accordion-button collapsed bg-dark text-white"
-              type="button"
-              data-bs-toggle="collapse"
-              data-bs-target="#collapse{{ i }}"
-              aria-expanded="false"
-              aria-controls="collapse{{ i }}"
-            >
-              {{ flight.name or "Unnamed" }} — {{ flight.email }}
-            </button>
-          </h2>
-          <div
-            id="collapse{{ i }}"
-            class="accordion-collapse collapse"
-            aria-labelledby="heading{{ i }}"
-            data-bs-parent="#flightInfoAccordion"
-          >
-            <div class="accordion-body">
-              <ul class="list-group list-group-flush">
-                {% if flight.flight_departure_datetime %}
-                <li class="list-group-item bg-dark text-white">
-                  ✈️ Departure: {{
-                  flight.flight_departure_datetime.strftime('%A, %b %d %I:%M
-                  %p') }}
-                </li>
-                {% endif %} {% if flight.flight_return_datetime %}
-                <li class="list-group-item bg-dark text-white">
-                  🛬 Return: {{ flight.flight_return_datetime.strftime('%A, %b
-                  %d %I:%M %p') }}
-                </li>
-                {% endif %} {% if flight.flight_airline %}
-                <li class="list-group-item bg-dark text-white">
-                  🛫 Airline: {{ flight.flight_airline }}
-                </li>
-                {% endif %} {% if flight.flight_bag_info %}
-                <li class="list-group-item bg-dark text-white">
-                  🧳 Bags: {{ flight.flight_bag_info | replace(',', ', ') }}
-                </li>
-                {% endif %} {% if flight.flight_confirmation_code %}
-                <li class="list-group-item bg-dark text-white">
-                  🔐 Confirmation: {{ flight.flight_confirmation_code }}
-                </li>
-                {% endif %}
-              </ul>
-            </div>
-          </div>
-        </div>
-        {% endfor %}
-      </div>
-      {% else %}
-      <p>No flight information available for this event.</p>
-      {% endif %}
-    </div>
-
-    <div class="col-md-6">
-      <h5>Accommodation</h5>
-      <ul class="list-group list-group-flush">
-        <li class="list-group-item bg-dark text-white">
-          🏨 {{ event.accommodation_name }}
-        </li>
-        <li class="list-group-item bg-dark text-white">
-          📍 {{ event.accommodation_address }}
-        </li>
-        {% if event.accommodation_airbnb_link %}
-        <li class="list-group-item bg-dark text-white">
-          🔗
-          <a
-            href="{{ event.accommodation_airbnb_link }}"
-            class="link-light"
-            target="_blank"
-            >Airbnb Link</a
-          >
-        </li>
-        {% endif %}
-      </ul>
-    </div>
-  </div>
-
-  <div class="mt-4">
-    <h5>Team Info</h5>
-    <p>{{ event.team_info }}</p>
-  </div>
-  {% if event.event_days %}
-  <div class="mt-4">
-    <h5>Daily Schedule</h5>
-    <ul class="list-group list-group-flush">
-      {% for day in event.event_days|sort(attribute="day_number") %}
-      <li class="list-group-item bg-dark text-white">
-        Day {{ day.day_number }}: {{ day.start_datetime.strftime("%A, %b %d")
-        }}<br />
-        🕒 {{ day.start_datetime.strftime("%I:%M %p") }} → {{
-        day.end_datetime.strftime("%I:%M %p") }}
-      </li>
-      {% endfor %}
-    </ul>
-  </div>
-  {% endif %} {% if event.schedule_file %}
-  <a
-    href="{{ url_for('main.event_schedule', event_id=event.id) }}"
-    target="_blank"
-  >
-    View Schedule File
-  </a>
-  {% endif %}
-</div>
-{% endblock %}
+{% extends 'partials/base.html' %}{% block title %}{{ event.name }} | WIMIA{% endblock %}
+{% block content %}<div class="container page-shell">
+<a class="back-link" href="{{ url_for('admin.dashboard') if managing else url_for('main.dashboard') }}">← Back to {{ 'manage events' if managing else 'my itineraries' }}</a>
+<header class="page-header"><div><span class="status {{ event.status }}">{{ event.status|capitalize }}</span><h1 class="mt-3">{{ event.name }}</h1>
+{% set days=event.event_days|sort(attribute='start_datetime') %}<p class="muted">{{ event.location }} · {{ event_dates(event) }}</p></div><div class="d-flex gap-2 flex-wrap">{% if contact %}<a class="btn btn-outline-secondary" href="#contact" data-open-contact>Contact coordinator</a>{% endif %}{% if managing %}<a class="btn btn-primary" href="{{ url_for('admin.edit_event',event_id=event.id) }}">Edit itinerary</a>{% endif %}</div></header>
+{% if event.status == 'cancelled' %}<div class="alert alert-warning">This event has been cancelled. Contact the event coordinator for further details.</div>{% endif %}
+<div class="details-grid">
+<div class="stack">
+<section class="panel"><h2>Travel & flights</h2><p class="muted">Flight times are local to each airport. Confirm your details with the airline.</p>
+{% for flight in flights %}<article class="flight-card">{% if managing %}<p class="muted">{{ flight.name or flight.email }}</p>{% endif %}<div class="flight-route">{{ flight.departure_airport or 'Departure' }} → {{ flight.arrival_airport or 'Arrival' }}</div><dl class="data-pair">
+<dt>Airline / flight</dt><dd>{{ flight.flight_airline or 'To be confirmed' }} {{ flight.flight_number or '' }}</dd>
+<dt>Departure</dt><dd>{{ flight.flight_departure_datetime.strftime('%a, %b %d · %I:%M %p') if flight.flight_departure_datetime else 'To be confirmed' }}</dd>
+<dt>Return</dt><dd>{{ flight.flight_return_datetime.strftime('%a, %b %d · %I:%M %p') if flight.flight_return_datetime else 'To be confirmed' }}</dd>
+<dt>Baggage</dt><dd>{{ flight.flight_bag_info or 'To be confirmed' }}</dd><dt>Booking reference</dt><dd>{{ flight.flight_confirmation_code or 'To be confirmed' }}</dd></dl>
+{% if flight.travel_notes %}<p class="prelines">{{ flight.travel_notes }}</p>{% endif %}</article>{% else %}<p class="muted">No flights are recorded for {{ 'this event' if managing else 'you' }} yet.</p>{% endfor %}
+{% if event.alternate_travel or event.rental_car_info %}<h3 class="mt-3">Ground transportation</h3><p class="prelines">{{ event.alternate_travel or '' }}{% if event.rental_car_info %}{{ '\n' ~ event.rental_car_info }}{% endif %}</p>{% endif %}</section>
+<section class="panel"><h2>Event schedule</h2><p class="muted">Local time · {{ event.timezone }}</p><ol class="timeline">{% for day in days %}<li><strong>{{ day.start_datetime.strftime('%A, %B %d') }}</strong><div>{{ day.start_datetime.strftime('%I:%M %p') }} – {{ day.end_datetime.strftime('%b %d, %I:%M %p') }}</div></li>{% else %}<li>Schedule to be confirmed</li>{% endfor %}</ol>
+{% if event.schedule_file %}<a class="btn btn-outline-secondary mt-3" href="{{ url_for('main.event_schedule',event_id=event.id) }}">Download schedule ↓</a>{% endif %}</section>
+{% if event.team_info or event.style or event.cheer_level %}<section class="panel"><h2>Event notes</h2><p>{{ event.style or '' }} {{ event.cheer_level or '' }}</p><p class="prelines">{{ event.team_info or '' }}</p></section>{% endif %}
+</div><aside class="stack">
+<section class="panel"><h2>Accommodation</h2>{% if event.accommodation_name or event.accommodation_address %}<h3>{{ event.accommodation_name }}</h3><p>{{ event.accommodation_address or '' }}</p>{% if event.accommodation_airbnb_link and event.accommodation_airbnb_link.startswith(('https://','http://')) %}<a target="_blank" rel="noopener noreferrer" href="{{ event.accommodation_airbnb_link }}">View accommodation ↗</a>{% endif %}{% else %}<p class="muted">Accommodation to be confirmed.</p>{% endif %}</section>
+<section class="panel" id="packing"><h2>Packing checklist</h2><p class="muted">{{ checked|length }} of {{ packing|length }} complete</p>
+{% if not managing and event.status=='published' %}<form method="post" action="{{ url_for('main.update_packing',event_id=event.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% for item in packing %}<label class="check-row"><input type="checkbox" name="items" value="{{ item }}" {% if item in checked %}checked{% endif %}>{{ item }}</label>{% endfor %}<button class="btn btn-primary mt-3 w-100">Save checklist</button></form>{% else %}<ul>{% for item in packing %}<li>{{ item }}</li>{% endfor %}</ul>{% endif %}</section>
+<section class="panel" id="contact"><h2>Need assistance?</h2><p class="muted">Contact your event coordinator with travel or schedule questions.</p>
+{% if event.coach_name %}<strong>{{ event.coach_name }}</strong>{% endif %}
+{% if event.coach_email %}<p class="contact-email">{{ event.coach_email }}</p>{% endif %}{% if event.coach_phone %}<p><a href="tel:{{ event.coach_phone }}">{{ event.coach_phone }}</a></p>{% endif %}
+{% if contact %}<details id="contact-options"><summary class="btn btn-primary w-100">Ask a question</summary><div class="contact-links mt-3"><a class="btn btn-outline-secondary" href="{{ contact.default }}">Apple Mail / default email app</a><a class="btn btn-outline-secondary" href="{{ contact.gmail }}" target="_blank" rel="noopener noreferrer">Gmail ↗</a><a class="btn btn-outline-secondary" href="{{ contact.outlook }}" target="_blank" rel="noopener noreferrer">Outlook.com ↗</a><a class="btn btn-outline-secondary" href="{{ contact.work }}" target="_blank" rel="noopener noreferrer">Work / school Outlook ↗</a></div></details>{% else %}<p class="muted">Coordinator email has not been added.</p>{% endif %}
+{% if event.emergency_contact %}<hr><strong>Emergency contact</strong><p>{{ event.emergency_contact }}</p>{% endif %}</section>
+</aside></div></div>{% endblock %}

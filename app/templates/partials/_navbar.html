@@ -1,75 +1,16 @@
-<nav class="navbar navbar-expand-lg custom-navbar">
-  <div class="container-fluid">
-    <a class="navbar-brand" href="/">WIMIA</a>
-
-    <button
-      class="navbar-toggler"
-      type="button"
-      data-bs-toggle="collapse"
-      data-bs-target="#navbarNav"
-      aria-controls="navbarNav"
-      aria-expanded="false"
-      aria-label="Toggle navigation"
-    >
-      <span class="navbar-toggler-icon"></span>
-    </button>
-
+<nav class="navbar navbar-expand-md custom-navbar" aria-label="Main navigation">
+  <div class="container">
+    <a class="navbar-brand" href="{{ url_for('main.index') }}">WIMIA<span>.</span></a>
+    <button class="navbar-toggler" type="button" aria-label="Toggle navigation" aria-expanded="false" aria-controls="navbarNav" data-bs-toggle="collapse" data-bs-target="#navbarNav"><span class="navbar-toggler-icon"></span></button>
     <div class="collapse navbar-collapse" id="navbarNav">
-      <ul class="navbar-nav ms-auto">
+      <ul class="navbar-nav ms-auto align-items-md-center gap-md-2">
         {% if current_user.is_authenticated %}
-        <li class="nav-item">
-          <a class="nav-link" href="/dashboard">Dashboard</a>
-        </li>
-
-        {% if current_user.role == "admin" %}
-        <li class="nav-item dropdown">
-          <a
-            class="nav-link dropdown-toggle"
-            href="#"
-            id="adminDropdown"
-            role="button"
-            data-bs-toggle="dropdown"
-            aria-expanded="false"
-          >
-            Admin Dashboard
-          </a>
-          <ul
-            class="dropdown-menu dropdown-menu-dark"
-            aria-labelledby="adminDropdown"
-          >
-            <li>
-              <a class="dropdown-item" href="{{ url_for('admin.dashboard') }}"
-                >Admin Home</a
-              >
-            </li>
-            <li>
-              <a
-                class="dropdown-item"
-                href="{{ url_for('admin.send_signup_link') }}"
-                >Send Sign Up Link</a
-              >
-            </li>
-          </ul>
-        </li>
-
-        {% endif %}
-
-        <li class="nav-item">
-          <a class="nav-link" href="/settings">Settings</a>
-        </li>
-
-        <li class="nav-item">
-          <form method="POST" action="{{ url_for('auth.logout') }}">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-            <button type="submit" class="nav-link btn btn-link">Logout</button>
-          </form>
-        </li>
-
-        {% else %}
-        <li class="nav-item">
-          <a class="nav-link" href="/auth/login">Login</a>
-        </li>
-        {% endif %}
+        {% if current_user.role in ['admin','manager'] %}<li><a class="nav-link {% if request.endpoint == 'admin.dashboard' %}active{% endif %}" href="{{ url_for('admin.dashboard') }}">Manage events</a></li>
+        <li><a class="nav-link" href="{{ url_for('admin.send_signup_link') }}">Invite coach</a></li>
+        {% else %}<li><a class="nav-link {% if request.endpoint == 'main.dashboard' %}active{% endif %}" href="{{ url_for('main.dashboard') }}">My itineraries</a></li>{% endif %}
+        <li><a class="nav-link" href="{{ url_for('main.settings') }}">Account</a></li>
+        <li><form method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-outline-secondary btn-sm">Sign out</button></form></li>
+        {% else %}<li><a class="nav-link" href="{{ url_for('auth.login') }}">Sign in</a></li><li><a class="btn btn-primary" href="{{ url_for('auth.register') }}">Create account</a></li>{% endif %}
       </ul>
     </div>
   </div>

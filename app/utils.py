@@ -5,7 +5,7 @@ from functools import wraps
 def admin_required(f):
     @wraps(f)
     def decorated_function(*args, **kwargs):
-        if not current_user.is_authenticated or current_user.role != "admin":
+        if not current_user.is_authenticated or current_user.role not in ("admin", "manager"):
             abort(403)
         return f(*args, **kwargs)
     return decorated_function

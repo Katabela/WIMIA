@@ -1,61 +1,32 @@
-{% extends 'partials/base.html' %} {% block content %}
-<!-- Sticky Scroll Layered Section -->
-<div class="hero-wrapper">
-  <!-- Hero 2 fixed in background -->
-  <section class="hero hero-2">
-    <div class="content">
-      <p class="scroll-quote">
-        <span class="word">The</span>
-        <span class="word">easiest</span>
-        <span class="word">way</span>
-        <span class="word">to</span>
-        <span class="word">stay</span>
-        <span class="word">on</span>
-        <span class="word">top</span>
-        <span class="word">of</span>
-        <span class="word">your</span>
-        <span class="word">travel,</span>
-        <span class="word">events,</span>
-        <span class="word">and</span>
-        <span class="word">check-in</span>
-        <span class="word">times.</span>
-      </p>
-    </div>
-  </section>
-  <section class="section-button">
-    <div class="login-dashboard">
-      <!-- Buttons -->
-      {% if current_user.is_authenticated %}
-      <a href="{{ url_for('main.dashboard') }}" class="btn btn-primary mt-3"
-        >Go to Dashboard</a
-      >
-      {% else %}
-      <a href="{{ url_for('auth.login') }}" class="btn btn-primary mt-3"
-        >Log In</a
-      >
-      <a
-        href="{{ url_for('auth.register') }}"
-        class="btn btn-outline-secondary mt-3 ms-2"
-        >Sign Up</a
-      >
-      {% endif %}
-    </div>
-  </section>
-
-  <!-- Scrollable content -->
-  <div class="scroll-container">
-    <section class="hero hero-1">
-      <div class="content">
-        <h1 class="hero-1-text">What is my itinerary again?</h1>
-      </div>
-      <!-- Animated plane -->
-      <img
-        src="{{ url_for('static', filename='images/plane.png') }}"
-        class="plane left-offset-start"
-        alt="Plane"
-      />
-    </section>
+{% extends 'partials/base.html' %}{% block body_class %}home-page{% endblock %}
+{% block content %}
+<section class="home-hero" id="takeoff">
+  <div class="container hero-copy">
+    <div class="eyebrow light">Travel & event management</div>
+    <h1>Every event.<br>Every detail.<br><span>One itinerary.</span></h1>
+    <p>Organize travel, share schedules, and keep your team ready for what’s next. Everything they need, from departure to arrival.</p>
+    <div class="d-flex flex-wrap gap-3">{% if current_user.is_authenticated %}<a class="btn btn-primary btn-lg" href="{{ url_for('main.dashboard') }}">Open dashboard →</a>{% else %}<a class="btn btn-primary btn-lg" href="{{ url_for('auth.register') }}">Get started →</a><a class="btn btn-outline-light btn-lg" href="{{ url_for('auth.login') }}">Sign in</a>{% endif %}</div>
+    <a class="scroll-hint" href="#journey">Scroll to explore ↓</a>
   </div>
-</div>
-
+  <div class="plane-path" aria-hidden="true"></div>
+  <img class="plane" src="{{ url_for('static', filename='images/plane.png') }}" alt="">
+</section>
+<section class="scroll-story" id="journey">
+  <div class="story-sticky">
+    <div class="container">
+      <div class="eyebrow light">From takeoff to the final session</div>
+      <p class="scroll-quote">{% for word in 'Stay ahead of every flight, every schedule, and every important detail — without the endless messages.'.split() %}<span class="word">{{ word }}</span> {% endfor %}</p>
+    </div>
+  </div>
+</section>
+<section class="container home-features section-space">
+  <div class="eyebrow">A simpler way to coordinate</div>
+  <h2>Less organizing. More arriving prepared.</h2>
+  <div class="feature-grid">
+    <article class="panel"><span class="feature-symbol">↗</span><h3>Plan the journey</h3><p>Keep flights, transportation and accommodation together, with a clear schedule for every event.</p></article>
+    <article class="panel"><span class="feature-symbol">◎</span><h3>Bring your team along</h3><p>Assign coaches, send secure invitations and share personalized itineraries in one place.</p></article>
+    <article class="panel"><span class="feature-symbol">✓</span><h3>Stay ready</h3><p>Automatic reminders, packing checklists and coordinator contact details help everyone prepare.</p></article>
+  </div>
+  <a href="{{ url_for('main.dashboard') if current_user.is_authenticated else url_for('auth.register') }}" class="btn btn-primary btn-lg mt-4">Get organized with WIMIA →</a>
+</section>
 {% endblock %}

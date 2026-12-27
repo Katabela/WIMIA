@@ -1,100 +1,93 @@
+from datetime import datetime
 from flask import Blueprint, current_app, render_template, redirect, send_from_directory, url_for, request, flash, abort
 from flask_login import current_user, login_required
 from app.extensions import db
-from app.models import Assignment, Event, EventDay
+from app.models import Assignment, Event, PackingCheck
+from app.itineraries import accessible_event, can_manage, own_flights, packing_items, email_links, today_for
 
 web = Blueprint("main", __name__)
 
 @web.route("/")
 def index():
-    return render_template("index.html", user=current_user)
+    return render_template("index.html")
 
 @web.route("/dashboard")
 @login_required
 def dashboard():
-    if current_user.role == "employee":
-        assigned_event_ids = [a.event_id for a in current_user.assignments]
-        subquery = (
-            db.session.query(EventDay.event_id, db.func.min(EventDay.start_datetime).label("first_day"))
-            .group_by(EventDay.event_id)
-            .subquery()
-        )
-        events = (
-            db.session.query(Event)
-            .join(subquery, Event.id == subquery.c.event_id)
-            .filter(Event.id.in_(assigned_event_ids))
-            .order_by(subquery.c.first_day)
-            .all()
-        )
-    elif current_user.role == "admin":
-        subquery = (
-            db.session.query(EventDay.event_id, db.func.min(EventDay.start_datetime).label("first_day"))
-            .group_by(EventDay.event_id)
-            .subquery()
-        )
-        events = (
-            db.session.query(Event)
-            .join(subquery, Event.id == subquery.c.event_id)
-            .order_by(subquery.c.first_day)
-            .all()
-        )
-    else:
-        events = []
+    if current_user.role in {"admin", "manager"}:
+        return redirect(url_for("admin.dashboard"))
+    events = sorted([a.event for a in current_user.assignments if a.event.status != "draft"],
+                    key=lambda e: min((d.start_datetime for d in e.event_days), default=datetime.max))
+    upcoming, past = [], []
+    for event in events:
+        if event.status == "cancelled" or (event.event_days and max(d.end_datetime.date() for d in event.event_days) < today_for(event)):
+            past.append(event)
+        else:
+            upcoming.append(event)
+    return render_template("dashboard.html", user=current_user, upcoming=upcoming, past=past)
 
-    return render_template("dashboard.html", user=current_user, events=events)
-
-@web.route("/settings", methods=["GET"])
+@web.route("/settings")
 @login_required
 def settings():
     return render_template("settings.html", user=current_user)
 
-@web.route("/update_profile", methods=["POST"])
+@web.post("/update_profile")
 @login_required
 def update_profile():
-    current_user.fullname = request.form.get("fullname", current_user.fullname)
-    db.session.commit()
-    flash("Profile updated successfully!", "success")
+    name = request.form.get("fullname", "").strip()
+    if not name or len(name) > 120:
+        flash("Enter a name of 1–120 characters.", "danger")
+    else:
+        current_user.fullname = name
+        db.session.commit()
+        flash("Profile updated.", "success")
     return redirect(url_for("main.settings"))
 
 @web.route("/event/<int:event_id>")
 @login_required
 def event_detail(event_id):
-    event = Event.query.get_or_404(event_id)
-    if current_user.role != "admin" and not Assignment.query.filter_by(
-        event_id=event.id,
-        user_id=current_user.id,
-    ).first():
+    event = accessible_event(event_id)
+    flights = event.flights if can_manage(event) else own_flights(event, current_user)
+    checked = {c.item for c in PackingCheck.query.filter_by(user_id=current_user.id, event_id=event.id)}
+    return render_template("event_detail.html", event=event, flights=flights,
+        packing=packing_items(event), checked=checked, contact=email_links(event, current_user), managing=can_manage(event))
+
+@web.post("/event/<int:event_id>/packing")
+@login_required
+def update_packing(event_id):
+    event = accessible_event(event_id)
+    if event.status != "published" or not Assignment.query.filter_by(event_id=event.id, user_id=current_user.id).first():
         abort(403)
-    return render_template("event_detail.html", event=event)
+    selected = set(request.form.getlist("items"))
+    allowed = set(packing_items(event))
+    if not selected.issubset(allowed):
+        abort(400)
+    PackingCheck.query.filter_by(user_id=current_user.id, event_id=event.id).delete()
+    for item in selected:
+        db.session.add(PackingCheck(user_id=current_user.id, event_id=event.id, item=item))
+    db.session.commit()
+    flash("Packing checklist saved.", "success")
+    return redirect(url_for("main.event_detail", event_id=event.id) + "#packing")
 
 @web.get("/event/<int:event_id>/schedule")
 @login_required
 def event_schedule(event_id):
-    event = Event.query.get_or_404(event_id)
-    if current_user.role != "admin" and not Assignment.query.filter_by(
-        event_id=event.id,
-        user_id=current_user.id,
-    ).first():
-        abort(403)
+    event = accessible_event(event_id)
     if not event.schedule_file:
         abort(404)
-    return send_from_directory(
-        current_app.config["UPLOAD_FOLDER"],
-        event.schedule_file,
-        as_attachment=True,
-    )
+    return send_from_directory(current_app.config["UPLOAD_FOLDER"], event.schedule_file, as_attachment=True)
 
 @web.get("/event/new")
 @login_required
 def add_event():
-    if current_user.role != "admin":
+    if current_user.role not in {"admin", "manager"}:
         abort(403)
     return redirect(url_for("admin.add_event"), code=308)
 
 @web.get("/event/<int:event_id>/edit")
 @login_required
 def edit_event(event_id):
-    if current_user.role != "admin":
+    if not can_manage(Event.query.get_or_404(event_id)):
         abort(403)
     return redirect(url_for("admin.edit_event", event_id=event_id), code=308)
 

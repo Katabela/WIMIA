@@ -1,28 +1,28 @@
-{% extends 'auth/auth_base.html' %} {% block auth_title %}Create Your Account{%
-endblock %} {% block auth_subtitle %}Let’s get you verified!{% endblock %} {%
+{% extends 'auth/auth_base.html' %} {% block auth_title %}Create your account{%
+endblock %} {% block auth_subtitle %}Register to access your upcoming events and travel details.{% endblock %} {%
 block auth_content %}
 <form method="POST">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
   <div class="mb-3">
     <label for="fullname">Full Name</label>
-    <input type="text" name="fullname" class="form-control" required />
+    <input type="text" id="fullname" name="fullname" autocomplete="name" class="form-control" required />
   </div>
 
   <div class="mb-3">
     <label for="email">Email</label>
-    <input type="email" name="email" class="form-control" required />
+    <input type="email" id="email" name="email" autocomplete="email" class="form-control" required />
   </div>
 
   <div class="mb-3">
-    <label for="password">Password</label>
-    <input type="password" name="password" class="form-control" required />
+    <label for="password">Password (12 characters minimum)</label>
+    <input type="password" id="password" name="password" minlength="12" maxlength="256" autocomplete="new-password" class="form-control" required />
   </div>
 
   <div class="mb-3">
     <label for="confirm_password">Confirm Password</label>
     <input
       type="password"
-      name="confirm_password"
+      id="confirm_password" name="confirm_password" minlength="12" maxlength="256" autocomplete="new-password"
       class="form-control"
       required
     />
@@ -36,7 +36,7 @@ block auth_content %}
       id="email_opt_in"
     />
     <label class="form-check-label" for="email_opt_in"
-      >Opt in to travel emails</label
+      >Opt in to optional travel emails</label
     >
   </div>
 

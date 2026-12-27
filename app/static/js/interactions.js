@@ -1,42 +1,21 @@
 document.addEventListener("DOMContentLoaded", () => {
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const words = document.querySelectorAll(".word");
   const plane = document.querySelector(".plane");
-
-  window.addEventListener("scroll", () => {
-    const scrollY = window.scrollY;
-
-    const textTriggerStart = window.innerHeight * 0.5;
-    const textTriggerEnd = window.innerHeight * 2;
-
-    const textScrollProgress = Math.min(
-      Math.max(
-        (scrollY - textTriggerStart) / (textTriggerEnd - textTriggerStart),
-        0
-      ),
-      1
-    );
-
-    const wordsToShow = Math.floor(textScrollProgress * words.length);
-    words.forEach((word, index) => {
-      word.style.color = index < wordsToShow ? "white" : "#666";
-    });
-
-    const planeTriggerStart = window.innerHeight * 0;
-    const planeTriggerEnd = window.innerHeight * 0.5;
-
-    const planeScrollProgress = Math.min(
-      Math.max(
-        (scrollY - planeTriggerStart) / (planeTriggerEnd - planeTriggerStart),
-        0
-      ),
-      1
-    );
-
-    if (plane) {
-      const translateY = -planeScrollProgress * 100;
-      const translateX = planeScrollProgress * window.innerWidth;
-      plane.style.transform = `translate(${translateX}px, ${translateY}px) rotate(-10deg)`;
-    }
-  });
+  const story = document.querySelector(".scroll-story");
+  const takeoff = document.querySelector("#takeoff");
+  const words = document.querySelectorAll(".word");
+  if (!plane || !story || !takeoff) return;
+  const clamp = n => Math.max(0, Math.min(1, n));
+  let pending = false;
+  function draw() {
+    const progress = clamp(-takeoff.getBoundingClientRect().top / (takeoff.offsetHeight * .72));
+    plane.style.transform = `translate(${progress * (window.innerWidth + plane.offsetWidth * .6)}px, ${-progress * 160}px) rotate(-9deg)`;
+    const reveal = clamp((-story.getBoundingClientRect().top + window.innerHeight * .16) / Math.max(1, story.offsetHeight - window.innerHeight));
+    words.forEach((word, i) => word.classList.toggle("highlighted", i < Math.round(reveal * words.length)));
+    pending = false;
+  }
+  function schedule() { if (!pending) { pending = true; requestAnimationFrame(draw); } }
+  window.addEventListener("scroll", schedule, {passive:true});
+  window.addEventListener("resize", schedule);
+  draw();
 });

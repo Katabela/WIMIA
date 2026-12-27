@@ -12,6 +12,8 @@ class User(UserMixin, db.Model):
     role = db.Column(db.String(20), nullable=False, default="employee")
     email_opt_in = db.Column(db.Boolean, default=True)
 
+    invite_pending = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
+
     assignments = db.relationship("Assignment", back_populates="user", cascade="all, delete-orphan")
 
     def set_password(self, password):
@@ -30,6 +32,11 @@ class Event(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(150), nullable=False)
     location = db.Column(db.String(150), nullable=False)
+
+    status = db.Column(db.String(20), nullable=False, default="published", server_default="published")
+    timezone = db.Column(db.String(80), nullable=False, default="America/New_York", server_default="America/New_York")
+    packing_list = db.Column(db.Text)
+    emergency_contact = db.Column(db.String(255))
 
     # Event Details
     alternate_travel = db.Column(db.Text)
@@ -67,6 +74,11 @@ class FlightInfo(db.Model):
     flight_airline = db.Column(db.String(100), nullable=True)
     flight_bag_info = db.Column(db.String(255), nullable=True)
     flight_confirmation_code = db.Column(db.String(100), nullable=True)
+
+    departure_airport = db.Column(db.String(100))
+    arrival_airport = db.Column(db.String(100))
+    flight_number = db.Column(db.String(60))
+    travel_notes = db.Column(db.Text)
 
     event = db.relationship("Event", back_populates="flights")
 
@@ -106,3 +118,28 @@ class ItineraryDetail(db.Model):
     schedule_notes = db.Column(db.Text)
 
     event = db.relationship("Event", back_populates="itinerary_details")
+
+class Notification(db.Model):
+    """Durable, retryable email outbox. One unique key per scheduled notice."""
+    __tablename__ = "notifications"
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    event_id = db.Column(db.Integer, db.ForeignKey("events.id", ondelete="CASCADE"), nullable=True)
+    kind = db.Column(db.String(30), nullable=False)
+    dedupe_key = db.Column(db.String(160), unique=True, nullable=False)
+    state = db.Column(db.String(20), nullable=False, default="pending")
+    attempts = db.Column(db.Integer, nullable=False, default=0)
+    available_at = db.Column(db.DateTime, nullable=False)
+    claimed_at = db.Column(db.DateTime)
+    sent_at = db.Column(db.DateTime)
+    user = db.relationship("User")
+    event = db.relationship("Event")
+
+
+class PackingCheck(db.Model):
+    __tablename__ = "packing_checks"
+    __table_args__ = (db.UniqueConstraint("user_id", "event_id", "item", name="uq_packing_item"),)
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    event_id = db.Column(db.Integer, db.ForeignKey("events.id", ondelete="CASCADE"), nullable=False)
+    item = db.Column(db.String(180), nullable=False)

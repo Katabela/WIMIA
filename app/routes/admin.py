@@ -1,322 +1,238 @@
-from flask import Blueprint, current_app, render_template, redirect, url_for, request, flash, abort
-from flask_login import login_required, current_user
-from app.models import Event, User, Assignment, EventDay, FlightInfo, db
-from app.utils import admin_required
-from app.email import send_email
 from datetime import datetime
 import os
 import secrets
 import uuid
+from urllib.parse import urlsplit
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+from email_validator import validate_email, EmailNotValidError
+from flask import Blueprint, current_app, render_template, redirect, url_for, request, flash, abort
+from flask_login import login_required, current_user
+from app.models import Event, User, Assignment, EventDay, FlightInfo, Notification, PackingCheck, db
+from app.utils import admin_required
+from app.itineraries import managed_event
+from app.notifications import queue_notice
 from werkzeug.utils import secure_filename
 
 admin_bp = Blueprint("admin", __name__, url_prefix="/admin")
+ALLOWED_EXTENSIONS = {"pdf", "doc", "docx"}
+EVENT_FIELDS = ("name", "location", "alternate_travel", "rental_car_info", "coach_name",
+    "coach_email", "coach_phone", "accommodation_name", "accommodation_address",
+    "accommodation_airbnb_link", "style", "cheer_level", "team_info", "packing_list", "emergency_contact")
+FLIGHT_FIELDS = ("email", "name", "flight_departure_datetime", "flight_return_datetime", "flight_airline",
+    "flight_bag_info", "flight_confirmation_code", "departure_airport", "arrival_airport", "flight_number", "travel_notes")
 
-ALLOWED_EXTENSIONS = {'pdf', 'doc', 'docx'}
 
-def allowed_file(filename):
-    return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
+def normalized_email(value):
+    return validate_email(value.strip(), check_deliverability=False).normalized.lower()
+
 
 def save_schedule_file(file):
-    if not file or not file.filename or not allowed_file(file.filename):
+    if not file or not file.filename:
         return None
     safe_name = secure_filename(file.filename)
-    extension = safe_name.rsplit('.', 1)[1].lower()
+    extension = safe_name.rsplit(".", 1)[-1].lower()
+    if "." not in safe_name or extension not in ALLOWED_EXTENSIONS:
+        raise ValueError("Upload a PDF, DOC, or DOCX schedule.")
     stored_name = f"{uuid.uuid4().hex}.{extension}"
-    upload_folder = current_app.config["UPLOAD_FOLDER"]
-    os.makedirs(upload_folder, exist_ok=True)
-    file.save(os.path.join(upload_folder, stored_name))
+    folder = current_app.config["UPLOAD_FOLDER"]
+    os.makedirs(folder, exist_ok=True)
+    file.save(os.path.join(folder, stored_name))
     return stored_name
+
 
 def parse_datetime(value):
     return datetime.fromisoformat(value) if value else None
 
+
 def parse_event_days(form):
-    starts = form.getlist("event_start_times")
-    ends = form.getlist("event_end_times")
+    starts, ends = form.getlist("event_start_times"), form.getlist("event_end_times")
     if not starts or len(starts) != len(ends):
         raise ValueError("Add at least one complete event day.")
-
     days = []
-    for start_value, end_value in zip(starts, ends):
-        start = parse_datetime(start_value)
-        end = parse_datetime(end_value)
+    for a, b in zip(starts, ends):
+        start, end = parse_datetime(a), parse_datetime(b)
         if not start or not end:
             raise ValueError("Every event day needs a start and end time.")
-        if end <= start:
-            raise ValueError("Each event day must end after it starts.")
+        if start.tzinfo or end.tzinfo or end <= start:
+            raise ValueError("Each event day must end after it starts; use local times.")
         days.append((start, end))
-    return days
+    return sorted(days)
+
+
+def event_query():
+    query = Event.query
+    if current_user.role != "admin":
+        query = query.filter_by(created_by=current_user.id)
+    return query
+
+
+def coach_directory(event=None):
+    query = User.query.filter_by(role="employee")
+    if current_user.role != "admin":
+        query = query.join(Assignment).join(Event).filter(Event.created_by == current_user.id).distinct()
+    return query.order_by(User.fullname).all()
+
+
+def find_coach(email, name=None):
+    if len(email) > 120:
+        raise ValueError("Coach email must be 120 characters or fewer.")
+    user = User.query.filter(db.func.lower(User.email) == email).first()
+    if user and user.role != "employee":
+        raise ValueError("Please use a coach's email address rather than a manager account.")
+    if not user:
+        user = User(email=email, fullname=(name or "Invited coach")[:120], role="employee", invite_pending=True)
+        user.set_password(secrets.token_urlsafe(32))
+        db.session.add(user)
+        db.session.flush()
+    return user
+
+
+def read_flights(form):
+    rows = [form.getlist(key if key.startswith("flight_") else "flight_" + key) for key in FLIGHT_FIELDS]
+    if not rows[0]:
+        return []
+    if any(len(row) != len(rows[0]) for row in rows):
+        raise ValueError("Please complete or remove each flight entry.")
+    flights = []
+    for values in zip(*rows):
+        data = dict(zip(FLIGHT_FIELDS, values))
+        if not any(v.strip() for v in values):
+            continue
+        if not data["email"].strip():
+            raise ValueError("Each flight needs a coach email.")
+        data["email"] = normalized_email(data["email"])
+        for field, value in data.items():
+            max_length = getattr(FlightInfo.__table__.columns[field].type, "length", None)
+            if max_length and len(value) > max_length:
+                raise ValueError(f"{field.replace('_', ' ').capitalize()} must be at most {max_length} characters.")
+        for field in ("flight_departure_datetime", "flight_return_datetime"):
+            data[field] = parse_datetime(data[field])
+            if data[field] and data[field].tzinfo:
+                raise ValueError("Enter flight times in local airport time.")
+        flights.append(data)
+    return flights
+
+
+def read_event(form, users):
+    values = {field: form.get(field, "").strip() or None for field in EVENT_FIELDS}
+    if not values["name"] or not values["location"]:
+        raise ValueError("Event name and location are required.")
+    for field in EVENT_FIELDS:
+        column = Event.__table__.columns[field]
+        max_length = getattr(column.type, "length", None)
+        if values[field] and max_length and len(values[field]) > max_length:
+            raise ValueError(f"{field.replace('_', ' ').capitalize()} must be at most {max_length} characters.")
+    if values["coach_email"]:
+        values["coach_email"] = normalized_email(values["coach_email"])
+    if values["accommodation_airbnb_link"]:
+        link = urlsplit(values["accommodation_airbnb_link"])
+        if link.scheme not in ("http", "https") or not link.netloc:
+            raise ValueError("Use a valid http or https accommodation link.")
+    if any(len(i.strip()) > 180 for i in (values["packing_list"] or "").splitlines()):
+        raise ValueError("Each packing item must be 180 characters or fewer.")
+    values["timezone"] = form.get("timezone", "America/New_York")
+    try:
+        ZoneInfo(values["timezone"])
+    except (ZoneInfoNotFoundError, ValueError):
+        raise ValueError("Choose a valid event time zone.")
+    status = form.get("status", "published")
+    if status not in {"draft", "published", "cancelled"}:
+        raise ValueError("Invalid event status.")
+    if status == "published" and (not values["coach_name"] or not values["coach_email"]):
+        raise ValueError("Add an event coordinator name and email before publishing.")
+    values["status"] = status
+    selected = {int(id) for id in form.getlist("assigned_users")}
+    if not selected.issubset({u.id for u in users}):
+        raise ValueError("Select coaches from your directory.")
+    invite = form.get("new_invite_email", "").strip()
+    invite = normalized_email(invite) if invite else None
+    return values, parse_event_days(form), read_flights(form), selected, invite
+
 
 @admin_bp.route("/dashboard")
 @login_required
 @admin_required
 def dashboard():
-    subquery = (
-        db.session.query(
-            EventDay.event_id,
-            db.func.min(EventDay.start_datetime).label("first_day")
-        )
-        .group_by(EventDay.event_id)
-        .subquery()
-    )
+    events = sorted(event_query().all(), key=lambda e: min((d.start_datetime for d in e.event_days), default=datetime.max))
+    delivery = Notification.query.join(Event).filter(Event.id.in_([e.id for e in events])).all() if events else []
+    delivery_counts = {state: sum(n.state == state for n in delivery) for state in ("pending", "sending", "sent", "failed")}
+    return render_template("admin/dashboard.html", events=events, users=coach_directory(), delivery_counts=delivery_counts)
 
-    events = (
-        db.session.query(Event)
-        .join(subquery, Event.id == subquery.c.event_id)
-        .order_by(subquery.c.first_day)
-        .all()
-    )
 
-    users = User.query.all()
-    return render_template("admin/dashboard.html", events=events, users=users)
+def save_event(event=None):
+    users = coach_directory(event)
+    template = "admin/edit_event.html" if event else "admin/add_event.html"
+    if request.method == "GET":
+        return render_template(template, event=event, users=users)
+    try:
+        values, days, flights, selected, invite = read_event(request.form, users)
+        if event and event.status == "published" and values["status"] == "draft":
+            raise ValueError("Published itineraries cannot be hidden silently. Cancel the event if plans change.")
+        if invite:
+            user = find_coach(invite, request.form.get("new_invite_name", "").strip())
+            selected.add(user.id)
+        uploaded = save_schedule_file(request.files.get("schedule_file"))
+        old_status = event.status if event else None
+        old_users = {a.user_id for a in event.assignments} if event else set()
+        if not event:
+            event = Event(created_by=current_user.id)
+            db.session.add(event)
+        for key, value in values.items():
+            setattr(event, key, value)
+        if uploaded:
+            event.schedule_file = uploaded
+        event.event_days = [EventDay(day_number=i, start_datetime=start, end_datetime=end) for i, (start, end) in enumerate(days, 1)]
+        event.flights = [FlightInfo(**data) for data in flights]
+        event.assignments = [a for a in event.assignments if a.user_id in selected]
+        for uid in selected - old_users:
+            event.assignments.append(Assignment(user_id=uid))
+        db.session.flush()
+        if event.status == "published":
+            for assignment in event.assignments:
+                kind = "assigned" if old_status != "published" or assignment.user_id not in old_users else "updated"
+                queue_notice(assignment.user, kind, event)
+        elif event.status == "cancelled" and old_status == "published":
+            for uid in old_users | selected:
+                queue_notice(db.session.get(User, uid), "cancelled", event)
+        db.session.commit()
+        flash("Itinerary saved. " + ("Coach notifications are queued for delivery." if event.status != "draft" else "This draft is private."), "success")
+        return redirect(url_for("admin.dashboard"))
+    except (ValueError, EmailNotValidError) as error:
+        db.session.rollback()
+        flash(str(error), "danger")
+        return render_template(template, event=event if event and event.id else None, users=users), 400
 
 
 @admin_bp.route("/event/add", methods=["GET", "POST"])
 @login_required
 @admin_required
 def add_event():
-    if request.method == "POST":
-        try:
-            event_days = parse_event_days(request.form)
-        except ValueError as error:
-            flash(str(error), "danger")
-            return render_template(
-                "admin/add_event.html",
-                users=User.query.filter_by(role="employee").all(),
-            ), 400
-
-        event = Event(
-            name=request.form["name"],
-            location=request.form["location"],
-            alternate_travel=request.form.get("alternate_travel"),
-            rental_car_info=request.form.get("rental_car_info"),
-            coach_name=request.form.get("coach_name"),
-            coach_email=request.form.get("coach_email"),
-            coach_phone=request.form.get("coach_phone"),
-            accommodation_name=request.form.get("accommodation_name"),
-            accommodation_address=request.form.get("accommodation_address"),
-            accommodation_airbnb_link=request.form.get("accommodation_airbnb_link") or None,
-            style=request.form["style"],
-            cheer_level=request.form["cheer_level"],
-            team_info=request.form["team_info"],
-            created_by=current_user.id,
-        )
-
-
-        file = request.files.get("schedule_file")
-        stored_name = save_schedule_file(file)
-        if stored_name:
-            event.schedule_file = stored_name
-
-        db.session.add(event)
-        db.session.flush()
-
-        for i, (start_dt, end_dt) in enumerate(event_days, start=1):
-            db.session.add(EventDay(
-                event_id=event.id,
-                day_number=i,
-                start_datetime=start_dt,
-                end_datetime=end_dt
-            ))
-
-        selected_user_ids = request.form.getlist("assigned_users")
-        for user_id in selected_user_ids:
-            user = User.query.get(int(user_id))
-            if user and not Assignment.query.filter_by(event_id=event.id, user_id=user.id).first():
-                db.session.add(Assignment(event_id=event.id, user_id=user.id))
-                send_email(
-                    to_email=user.email,
-                    subject=f"You've been assigned to: {event.name}",
-                    template_name="event_assignment_email.html",
-                    fullname=user.fullname,
-                    event=event,
-                    domain_url=os.environ.get("DOMAIN_URL")
-                )
-
-        new_invite_email = request.form.get("new_invite_email")
-        if new_invite_email:
-            user = User.query.filter_by(email=new_invite_email).first()
-            if not user:
-                temp_password = secrets.token_urlsafe(8)
-                user = User(
-                    fullname="Invited Coach",
-                    email=new_invite_email,
-                    role="employee"
-                )
-                user.set_password(temp_password)
-                db.session.add(user)
-                db.session.flush()
-
-                send_email(
-                    to_email=new_invite_email,
-                    subject="You've been invited to WIMIA",
-                    template_name="invite_email.html",
-                    fullname="Invited Coach",
-                    temp_password=temp_password,
-                    domain_url=os.environ.get("DOMAIN_URL")
-                )
-
-            if not Assignment.query.filter_by(event_id=event.id, user_id=user.id).first():
-                db.session.add(Assignment(event_id=event.id, user_id=user.id))
-                send_email(
-                    to_email=user.email,
-                    subject=f"You've been assigned to: {event.name}",
-                    template_name="event_assignment_email.html",
-                    fullname=user.fullname,
-                    event=event,
-                    domain_url=os.environ.get("DOMAIN_URL"),
-                    temp_password=temp_password if 'temp_password' in locals() else None
-                )
-
-            # Save flight info entries
-        flight_emails = request.form.getlist("flight_email")
-        flight_names = request.form.getlist("flight_name")
-        flight_departures = request.form.getlist("flight_departure_datetime")
-        flight_returns = request.form.getlist("flight_return_datetime")
-        flight_airlines = request.form.getlist("flight_airline")
-        flight_bags = request.form.getlist("flight_bag_info")
-        flight_codes = request.form.getlist("flight_confirmation_code")
-
-        for i in range(len(flight_emails)):
-            if flight_emails[i]:
-                db.session.add(FlightInfo(
-                    event_id=event.id,
-                    email=flight_emails[i],
-                    name=flight_names[i],
-                    flight_departure_datetime=parse_datetime(flight_departures[i]),
-                    flight_return_datetime=parse_datetime(flight_returns[i]),
-                    flight_airline=flight_airlines[i],
-                    flight_bag_info=flight_bags[i],
-                    flight_confirmation_code=flight_codes[i]
-                ))
-
-        db.session.commit()
-        flash("Event created successfully and notifications sent!", "success")
-        return redirect(url_for("admin.dashboard"))
-
-    users = User.query.filter_by(role="employee").all()
-    return render_template("admin/add_event.html", users=users)
+    return save_event()
 
 
 @admin_bp.route("/event/<int:event_id>/edit", methods=["GET", "POST"])
 @login_required
 @admin_required
 def edit_event(event_id):
-    event = Event.query.get_or_404(event_id)
-    users = User.query.filter_by(role="employee").all()
-
-    if request.method == "POST":
-        try:
-            event_days = parse_event_days(request.form)
-        except ValueError as error:
-            flash(str(error), "danger")
-            return render_template(
-                "admin/edit_event.html",
-                event=event,
-                users=users,
-            ), 400
-
-        event.name = request.form.get("name")
-        event.location = request.form.get("location")
-        event.alternate_travel = request.form.get("alternate_travel")
-        event.rental_car_info = request.form.get("rental_car_info")
-        event.coach_name = request.form.get("coach_name")
-        event.coach_email = request.form.get("coach_email")
-        event.coach_phone = request.form.get("coach_phone")
-        event.accommodation_name = request.form.get("accommodation_name")
-        event.accommodation_address = request.form.get("accommodation_address")
-        event.accommodation_airbnb_link = request.form.get("accommodation_airbnb_link") or None
-        event.style = request.form.get("style")
-        event.cheer_level = request.form.get("cheer_level")
-        event.team_info = request.form.get("team_info")
+    return save_event(managed_event(event_id))
 
 
-        file = request.files.get("schedule_file")
-        stored_name = save_schedule_file(file)
-        if stored_name:
-            event.schedule_file = stored_name
-
-        for day in event.event_days:
-            db.session.delete(day)
-
-        for i, (start_dt, end_dt) in enumerate(event_days, start=1):
-            db.session.add(EventDay(
-                event_id=event.id,
-                day_number=i,
-                start_datetime=start_dt,
-                end_datetime=end_dt
-            ))
-
-        selected_user_ids = {int(uid) for uid in request.form.getlist("assigned_users")}
-        existing_assignments = {a.user_id for a in event.assignments}
-
-        for assignment in event.assignments[:]:
-            if assignment.user_id not in selected_user_ids:
-                db.session.delete(assignment)
-
-        for uid in selected_user_ids - existing_assignments:
-            user = User.query.get(uid)
-            db.session.add(Assignment(event_id=event.id, user_id=uid))
-            send_email(
-                to_email=user.email,
-                subject=f"You've been assigned to: {event.name}",
-                template_name="event_assignment_email.html",
-                fullname=user.fullname,
-                event=event,
-                domain_url=os.environ.get("DOMAIN_URL")
-            )
-
-        for assignment in event.assignments:
-            user = assignment.user
-            send_email(
-                to_email=user.email,
-                subject=f"Event updated: {event.name}",
-                template_name="event_update_email.html",
-                fullname=user.fullname,
-                event=event,
-                domain_url=os.environ.get("DOMAIN_URL")
-            )
-
-            # Replace flight info
-        FlightInfo.query.filter_by(event_id=event.id).delete()
-
-        flight_emails = request.form.getlist("flight_email")
-        flight_names = request.form.getlist("flight_name")
-        flight_departures = request.form.getlist("flight_departure_datetime")
-        flight_returns = request.form.getlist("flight_return_datetime")
-        flight_airlines = request.form.getlist("flight_airline")
-        flight_bags = request.form.getlist("flight_bag_info")
-        flight_codes = request.form.getlist("flight_confirmation_code")
-
-        for i in range(len(flight_emails)):
-            if flight_emails[i]:
-                db.session.add(FlightInfo(
-                    event_id=event.id,
-                    email=flight_emails[i],
-                    name=flight_names[i],
-                    flight_departure_datetime=parse_datetime(flight_departures[i]),
-                    flight_return_datetime=parse_datetime(flight_returns[i]),
-                    flight_airline=flight_airlines[i],
-                    flight_bag_info=flight_bags[i],
-                    flight_confirmation_code=flight_codes[i]
-                ))
-
-
-        db.session.commit()
-        flash("Event updated and notifications sent!", "success")
-        return redirect(url_for("admin.dashboard"))
-
-    return render_template("admin/edit_event.html", event=event, users=users)
-
-
-@admin_bp.route("/event/<int:event_id>/delete", methods=["POST"])
+@admin_bp.post("/event/<int:event_id>/delete")
 @login_required
 @admin_required
 def delete_event(event_id):
-    event = Event.query.get_or_404(event_id)
-    db.session.delete(event)
+    event = managed_event(event_id)
+    if event.status == "draft":
+        Notification.query.filter_by(event_id=event.id).delete()
+        PackingCheck.query.filter_by(event_id=event.id).delete()
+        db.session.delete(event)
+        flash("Draft deleted.", "info")
+    elif event.status == "published":
+        event.status = "cancelled"
+        for assignment in event.assignments:
+            queue_notice(assignment.user, "cancelled", event)
+        flash("Event cancelled. Coaches will be notified.", "info")
     db.session.commit()
-    flash("Event deleted.", "info")
     return redirect(url_for("admin.dashboard"))
 
 
@@ -324,53 +240,57 @@ def delete_event(event_id):
 @login_required
 @admin_required
 def assign_user(event_id):
-    event = Event.query.get_or_404(event_id)
-    users = User.query.all()
+    event = managed_event(event_id)
+    users = coach_directory()
     if request.method == "POST":
-        user_id = int(request.form["user_id"])
-        existing = Assignment.query.filter_by(event_id=event.id, user_id=user_id).first()
-        if existing:
-            flash("User already assigned to this event.", "warning")
-        else:
-            db.session.add(Assignment(event_id=event.id, user_id=user_id))
-            db.session.commit()
-            flash("User assigned to event.", "success")
+        try:
+            uid = int(request.form.get("user_id", ""))
+            if uid not in {u.id for u in users}:
+                raise ValueError("Choose a coach from your directory.")
+            if not Assignment.query.filter_by(event_id=event.id, user_id=uid).first():
+                user = db.session.get(User, uid)
+                db.session.add(Assignment(event_id=event.id, user_id=uid))
+                if event.status == "published":
+                    queue_notice(user, "assigned", event)
+                db.session.commit()
+                flash("Coach assigned.", "success")
+            else:
+                flash("Coach is already assigned.", "info")
+        except ValueError as error:
+            flash(str(error), "danger")
         return redirect(url_for("admin.dashboard"))
     return render_template("admin/assign_user.html", event=event, users=users)
+
+
+@admin_bp.post("/event/<int:event_id>/resend")
+@login_required
+@admin_required
+def resend_event(event_id):
+    event = managed_event(event_id)
+    if event.status != "published":
+        abort(400)
+    for assignment in event.assignments:
+        queue_notice(assignment.user, "assigned", event)
+    db.session.commit()
+    flash("Itinerary emails queued for delivery.", "success")
+    return redirect(url_for("admin.dashboard"))
+
 
 @admin_bp.route("/send-signup-link", methods=["GET", "POST"])
 @login_required
 @admin_required
 def send_signup_link():
     if request.method == "POST":
-        email = request.form.get("email")
-        if email:
-            user = User.query.filter_by(email=email).first()
-            if not user:
-                temp_password = secrets.token_urlsafe(8)
-                user = User(
-                    fullname="Invited Coach",
-                    email=email,
-                    role="employee"
-                )
-                user.set_password(temp_password)
-                db.session.add(user)
-                db.session.flush()
-
-                send_email(
-                    to_email=email,
-                    subject="You've been invited to WIMIA",
-                    template_name="invite_email.html",
-                    fullname="Invited Coach",
-                    temp_password=temp_password,
-                    domain_url=os.environ.get("DOMAIN_URL")
-                )
-
+        try:
+            email = normalized_email(request.form.get("email", ""))
+            user = find_coach(email)
+            if user.invite_pending:
+                queue_notice(user, "invite")
                 db.session.commit()
-                flash("Sign-up link sent successfully!", "success")
+                flash("Activation email queued for delivery.", "success")
             else:
-                flash("User already exists.", "warning")
-        else:
-            flash("Please enter an email address.", "danger")
-
+                flash("This coach already has an active account.", "info")
+        except (ValueError, EmailNotValidError) as error:
+            db.session.rollback()
+            flash(str(error), "danger")
     return render_template("admin/send_signup_link.html")

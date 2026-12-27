@@ -1,47 +1,11 @@
-{% extends 'partials/base.html' %} {% block content %}
-<div class="container mt-5">
-  <h2>Welcome back, {{ user.fullname }}!</h2>
-  <p>Here's your upcoming itinerary:</p>
-
-  {% if events %}
-  <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4 mt-4">
-    {% for event in events %} {% set sorted_days = event.event_days |
-    sort(attribute='start_datetime') %}
-    <div class="col">
-      <div class="card h-100 bg-dark text-white border-white">
-        <div class="card-body">
-          <h5 class="card-title">{{ event.name }}</h5>
-          <p class="card-text">
-            📍 {{ event.location }}<br />
-            {% if sorted_days %} {{ sorted_days[0].start_datetime.strftime('%b
-            %d, %Y %I:%M %p') }} – {{ sorted_days[-1].end_datetime.strftime('%b
-            %d, %Y %I:%M %p') }} {% else %}
-            <em>No dates set</em>
-            {% endif %}
-            <br />
-            Cheer Level: {{ event.cheer_level }}
-          </p>
-          <a
-            href="{{ url_for('main.event_detail', event_id=event.id) }}"
-            class="btn btn-outline-light btn-sm"
-            >View Details</a
-          >
-        </div>
-      </div>
-    </div>
-    {% endfor %}
-  </div>
-  {% else %}
-  <div class="alert mt-4 text-white border border-white">
-    ✈️ No upcoming events yet. This will be your mission control for trips,
-    flights, and assignments.
-  </div>
-  {% endif %}
-
-  <a
-    href="{{ url_for('main.settings') }}"
-    class="btn btn-outline-secondary mt-3"
-    >Account Settings</a
-  >
-</div>
-{% endblock %}
+{% extends 'partials/base.html' %}{% block title %}My itineraries | WIMIA{% endblock %}
+{% macro event_card(event, past_event=false) %}{% set days=event.event_days|sort(attribute='start_datetime') %}
+<article class="panel event-card"><span class="status {{ event.status }}">{{ 'Cancelled' if event.status == 'cancelled' else ('Completed' if past_event else 'Upcoming') }}</span>
+<h3>{{ event.name }}</h3><div class="muted">{{ event.location }}<br>{{ event_dates(event) }}</div>
+<a class="btn btn-primary" href="{{ url_for('main.event_detail',event_id=event.id) }}">View itinerary →</a></article>{% endmacro %}
+{% block content %}<div class="container page-shell">
+<header class="page-header"><div><div class="eyebrow">My itineraries</div><h1>Welcome, {{ user.fullname.split()[0] if user.fullname else 'traveler' }}.</h1><p class="muted">Your upcoming events and travel arrangements, all in one place.</p></div><a class="btn btn-outline-secondary" href="{{ url_for('main.settings') }}">Account settings</a></header>
+<div class="metric-grid mb-5"><div class="metric"><strong>{{ upcoming|length }}</strong><span>Upcoming events</span></div><div class="metric"><strong>{{ past|selectattr('status','equalto','published')|list|length }}</strong><span>Past events</span></div><div class="metric"><strong>{{ past|selectattr('status','equalto','cancelled')|list|length }}</strong><span>Cancelled events</span></div></div>
+<h2>Upcoming events</h2>{% if upcoming %}<div class="event-grid">{% for event in upcoming %}{{ event_card(event) }}{% endfor %}</div>{% else %}<div class="empty-state mb-4">No upcoming itineraries yet. When your event coordinator assigns and publishes an event, it will appear here.</div>{% endif %}
+{% if past %}<h2>Past and cancelled events</h2><div class="event-grid">{% for event in past|reverse %}{{ event_card(event,true) }}{% endfor %}</div>{% endif %}
+</div>{% endblock %}
