@@ -24,7 +24,17 @@
 {% if schedule_groups %}<div class="schedule-actions">
 <a class="btn btn-outline-secondary" href="{{ url_for('main.download_schedule',event_id=event.id) }}">Download schedule (CSV) ↓</a>
 <a class="btn btn-outline-secondary" href="{{ url_for('main.print_schedule',event_id=event.id) }}" target="_blank" rel="noopener">Print / save as PDF ↗</a>
-</div><small class="muted">Download an editable spreadsheet or print a copy for offline use. Check this page for the latest changes.</small>{% endif %}
+<button class="btn btn-outline-secondary" type="button" data-share-schedule hidden>Share to Notes ↗</button>
+<button class="btn btn-outline-secondary" type="button" data-copy-schedule hidden>Copy for Notes</button>
+</div>
+<div data-notes-schedule>
+  <details class="notes-schedule-details"><summary>Notes-ready text</summary>
+    <p class="muted small mt-2">Copy this into your Notes app, or download a plain-text file. On supported devices, use Share to Notes and choose Notes in the share sheet.</p>
+    <textarea readonly class="form-control notes-schedule-text" aria-label="Schedule text for Notes" rows="7" spellcheck="false">{{ schedule_notes_text }}</textarea>
+    <a class="btn btn-outline-secondary btn-sm mt-2" href="{{ url_for('main.download_schedule_notes',event_id=event.id) }}">Download text file ↓</a>
+  </details>
+  <p class="notes-feedback small mb-1" role="status" aria-live="polite"></p>
+</div><small class="muted">Downloaded, printed and Notes copies are snapshots. Check this page for the latest changes.</small>{% endif %}
 {% if event.schedule_file %}<div class="mt-3"><a href="{{ url_for('main.event_schedule',event_id=event.id) }}">Download attached schedule document ↓</a></div>{% endif %}</section>
 {% if event.team_info or event.style or event.cheer_level %}<section class="panel"><h2>Event notes</h2><p>{{ event.style or '' }} {{ event.cheer_level or '' }}</p><p class="prelines">{{ event.team_info or '' }}</p></section>{% endif %}
 </div><aside class="stack">

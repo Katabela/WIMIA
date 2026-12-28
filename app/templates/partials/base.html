@@ -15,11 +15,15 @@
     {% with messages=get_flashed_messages(with_categories=true) %}{% if messages %}<div class="container flash-stack mt-3">
     {% for category,message in messages %}<div class="alert alert-{{ category }}" role="status">{{ message }}</div>{% endfor %}
     </div>{% endif %}{% endwith %}
+    {% if current_user.is_authenticated and not current_user.profile_prompt_dismissed and request.endpoint in ['main.dashboard','admin.dashboard','main.event_detail'] %}
+      {% include 'partials/_profile_prompt.html' %}
+    {% endif %}
     {% block content %}{% endblock %}
   </main>
   <footer class="site-footer"><div class="container d-flex flex-wrap gap-3 justify-content-between"><span>WIMIA · Travel & event management</span><a href="{{ url_for('main.privacy') }}">Privacy policy</a></div></footer>
   <script src="{{ url_for('static', filename='vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
   <script src="{{ url_for('static', filename='js/interactions.js') }}" defer></script>
   <script src="{{ url_for('static', filename='js/event_form.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/profile_notes.js') }}" defer></script>
 </body>
 </html>

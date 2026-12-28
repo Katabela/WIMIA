@@ -1,0 +1,18 @@
+{% from 'partials/_avatar.html' import avatar %}
+<section class="container profile-prompt-container" aria-label="Account setup">
+  <div class="profile-prompt">
+    {{ avatar(current_user, 'profile-avatar-lg') }}
+    <div class="profile-prompt-copy">
+      <h2>Set up your account</h2>
+      <p>Make WIMIA yours. Confirm your name and add a profile photo if you like.</p>
+    </div>
+    <div class="profile-prompt-actions">
+      <a href="{{ url_for('main.settings', setup=1, next=request.path) }}" class="btn btn-primary">Set up profile →</a>
+      <form method="post" action="{{ url_for('main.dismiss_profile_setup') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="next" value="{{ request.path }}">
+        <button type="submit" class="btn btn-outline-secondary">Maybe later</button>
+      </form>
+    </div>
+  </div>
+</section>

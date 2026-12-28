@@ -13,6 +13,8 @@ def ensure_preview_schema():
         for table, additions in (
             ("event_days", (("title", "VARCHAR(150)"), ("location", "VARCHAR(200)"), ("notes", "TEXT"))),
             ("flight_info", (("checkin_url", "VARCHAR(500)"),)),
+            ("users", (("date_of_birth", "DATE"), ("profile_photo", "BLOB"),
+                       ("profile_photo_version", "VARCHAR(32)"), ("profile_prompt_dismissed", "BOOLEAN NOT NULL DEFAULT 0"))),
         ):
             columns = {c["name"] for c in inspector.get_columns(table)}
             for name, sql_type in additions:

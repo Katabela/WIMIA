@@ -1,4 +1,5 @@
 {% extends 'partials/base.html' %}{% block title %}Manage events | WIMIA{% endblock %}
+{% from 'partials/_avatar.html' import avatar %}
 {% block content %}<div class="container page-shell">
 <header class="page-header"><div><div class="eyebrow">Coordinator workspace</div><h1>Manage events</h1><p class="muted">Create itineraries, assign coaches and keep your team informed.</p></div><div class="d-flex gap-2 flex-wrap"><a href="{{ url_for('admin.send_signup_link') }}" class="btn btn-outline-secondary">Invite coach</a><a href="{{ url_for('admin.add_event') }}" class="btn btn-primary">+ Create event</a></div></header>
 <div class="metric-grid mb-4"><div class="metric"><strong>{{ events|selectattr('status','equalto','published')|list|length }}</strong><span>Published events</span></div><div class="metric"><strong>{{ events|selectattr('status','equalto','draft')|list|length }}</strong><span>Private drafts</span></div><div class="metric"><strong>{{ users|length }}</strong><span>Coaches in directory</span></div></div>
@@ -7,7 +8,17 @@
 <div class="stack" id="event-list">{% for event in events %}{% set days=event.event_days|sort(attribute='start_datetime') %}
 <article class="panel management-item" data-search="{{ (event.name ~ ' ' ~ event.location ~ ' ' ~ event.status)|lower }}">
 <div><span class="status {{ event.status }}">{{ event.status|capitalize }}</span><h3 class="mt-2">{{ event.name }}</h3><div class="muted">{{ event.location }} · {{ event_dates(event) }}</div></div>
-<div><strong>{{ event.assignments|length }} assigned coach{{ '' if event.assignments|length == 1 else 'es' }}</strong><div class="muted">{% for a in event.assignments %}{{ a.user.fullname }}{% if a.user.invite_pending %} (invited){% endif %}{% if not loop.last %}, {% endif %}{% endfor %}</div></div>
+<div class="assigned-coach-cell">
+{% if event.assignments %}
+<details class="assigned-coaches">
+  <summary aria-label="View {{ event.assignments|length }} assigned coach{{ '' if event.assignments|length == 1 else 'es' }}">
+    <span class="avatar-stack">{% for a in event.assignments[:5] %}{{ avatar(a.user, labelled=true) }}{% endfor %}{% if event.assignments|length > 5 %}<span class="profile-avatar avatar-overflow" aria-label="{{ event.assignments|length - 5 }} more">+{{ event.assignments|length - 5 }}</span>{% endif %}</span>
+    <span class="assigned-coach-count">{{ event.assignments|length }} assigned coach{{ '' if event.assignments|length == 1 else 'es' }} <span aria-hidden="true">⌄</span></span>
+  </summary>
+  <ul class="assigned-coach-list">{% for a in event.assignments %}<li>{{ avatar(a.user, 'profile-avatar-sm') }} <span>{{ a.user.fullname }}{% if a.user.invite_pending %} <small class="muted">(invited)</small>{% endif %}</span></li>{% endfor %}</ul>
+</details>
+{% else %}<span class="muted small">No coaches assigned</span>{% endif %}
+</div>
 <div class="management-actions"><a class="btn btn-outline-secondary btn-sm" href="{{ url_for('main.event_detail',event_id=event.id) }}">View</a><a class="btn btn-primary btn-sm" href="{{ url_for('admin.edit_event',event_id=event.id) }}">Edit</a>{% if event.status=='published' %}<form method="post" action="{{ url_for('admin.resend_event',event_id=event.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-outline-secondary btn-sm">Resend</button></form>{% endif %}{% if event.status!='cancelled' %}<form method="post" action="{{ url_for('admin.delete_event',event_id=event.id) }}" data-confirm="{{ 'Delete this private draft?' if event.status == 'draft' else 'Cancel this event and notify assigned coaches?' }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-outline-danger btn-sm">{{ 'Delete' if event.status=='draft' else 'Cancel' }}</button></form>{% endif %}</div></article>
 {% else %}<div class="empty-state">No events yet. Create your first itinerary to get started.</div>{% endfor %}<p id="no-matches" hidden class="empty-state">No matching events.</p></div>
 </div>{% endblock %}
