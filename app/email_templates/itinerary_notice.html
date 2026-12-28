@@ -15,7 +15,7 @@ Return: {{ flight.flight_return_datetime.strftime('%b %d, %Y %I:%M %p') if fligh
 <p>Flight times are local to the airport. Verify them with your airline.</p>
 {% if event.accommodation_name %}<h3>Accommodation</h3><p>{{ event.accommodation_name }}<br>{{ event.accommodation_address or '' }}</p>{% endif %}
 {% if event.rental_car_info or event.alternate_travel %}<h3>Ground transportation</h3><p>{{ event.rental_car_info or '' }} {{ event.alternate_travel or '' }}</p>{% endif %}
-<h3>Event schedule ({{ event.timezone }})</h3><ul>{% for day in event.event_days|sort(attribute='start_datetime') %}<li>{{ day.start_datetime.strftime('%a %b %d, %I:%M %p') }} – {{ day.end_datetime.strftime('%b %d, %I:%M %p') }}</li>{% endfor %}</ul>
+<h3>Event schedule ({{ event.timezone }})</h3><ul>{% for day in event.event_days|sort(attribute='start_datetime') %}<li><strong>{{ day.title or 'Event session' }}</strong><br>{{ day.start_datetime.strftime('%a %b %d, %I:%M %p') }} – {{ day.end_datetime.strftime('%b %d, %I:%M %p') }}{% if day.location %}<br>{{ day.location }}{% endif %}{% if day.notes %}<br>{{ day.notes }}{% endif %}</li>{% endfor %}</ul>
 <h3>Packing checklist</h3><ul>{% for item in packing %}<li>{{ item }}</li>{% endfor %}</ul>
 {% endif %}
 {% if event.coach_email %}<p>Questions? Email {{ event.coach_name or 'your event coordinator' }} at {{ event.coach_email }}.</p>{% endif %}

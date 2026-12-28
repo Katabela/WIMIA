@@ -7,6 +7,7 @@ from sqlalchemy.engine import make_url
 from app import create_app
 from app.extensions import db
 from app.models import Assignment, Event, EventDay, FlightInfo, User
+from app.preview_schema import ensure_preview_schema
 
 if os.environ.get("WIMIA_PREVIEW_MODE") != "1":
     raise RuntimeError("Preview startup requires WIMIA_PREVIEW_MODE=1.")
@@ -24,6 +25,7 @@ if admin_password == coach_password or min(len(admin_password), len(coach_passwo
 app = create_app()
 with app.app_context():
     db.create_all()
+    ensure_preview_schema()
     admin = User.query.filter_by(email="admin@example.com").first()
     coach = User.query.filter_by(email="coach@example.com").first()
     seed = admin is None and coach is None

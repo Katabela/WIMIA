@@ -1,0 +1,16 @@
+{% extends 'partials/base.html' %}
+{% block title %}{{ event.name }} · Printable schedule | WIMIA{% endblock %}
+{% block body_class %}schedule-print-page{% endblock %}
+{% block content %}
+<div class="container page-shell print-schedule">
+  <div class="print-controls d-flex flex-wrap gap-2 mb-4">
+    <a class="btn btn-outline-secondary" href="{{ url_for('main.event_detail', event_id=event.id) }}#schedule">← Back to itinerary</a>
+    <button class="btn btn-primary" type="button" data-print-schedule>Print / Save as PDF</button>
+  </div>
+  <div class="eyebrow">WIMIA · Event schedule</div>
+  <h1>{{ event.name }}</h1>
+  <p class="muted">{{ event.location }} · {{ event_dates(event) }}<br>Local time · {{ event.timezone }}{% if event.status == 'cancelled' %} · CANCELLED{% endif %}</p>
+  {% include 'partials/_schedule_timeline.html' %}
+  <p class="small muted mt-4">This is a snapshot. Check WIMIA for the latest schedule.</p>
+</div>
+{% endblock %}

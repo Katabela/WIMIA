@@ -79,6 +79,7 @@ class FlightInfo(db.Model):
     arrival_airport = db.Column(db.String(100))
     flight_number = db.Column(db.String(60))
     travel_notes = db.Column(db.Text)
+    checkin_url = db.Column(db.String(500))
 
     event = db.relationship("Event", back_populates="flights")
 
@@ -91,6 +92,9 @@ class EventDay(db.Model):
     day_number = db.Column(db.Integer, nullable=False)
     start_datetime = db.Column(db.DateTime, nullable=False)
     end_datetime = db.Column(db.DateTime, nullable=False)
+    title = db.Column(db.String(150))
+    location = db.Column(db.String(200))
+    notes = db.Column(db.Text)
 
 
 class Assignment(db.Model):

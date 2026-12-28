@@ -32,3 +32,31 @@ h3,h4,h5{font-family:Inter,Arial,sans-serif;letter-spacing:-.025em}
 .status.draft{border:1px solid #ddd0ed}
 .preview-banner{background:#f2edf9;color:#43256e;border-bottom:1px solid #e2d9f0}
 @media(max-width:580px){.hero-copy h1{font-size:clamp(2rem,9.2vw,3.7rem);text-decoration-thickness:3px;line-height:1.15}.hero-copy h1 span{text-decoration-thickness:3px;text-underline-offset:6px}.metric strong{font-size:2rem}.panel,.card{border-radius:9px}.hero-copy p{max-width:31ch}}
+
+/* Hero tagline and structured schedule */
+.hero-copy h1{max-width:620px}
+.hero-copy h1 span{display:inline-block;color:#dac8ff;text-decoration-color:#8150d0}
+.schedule-heading{display:flex;align-items:start;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.schedule-heading .muted{margin-bottom:0}
+.schedule-day{margin:20px 0}
+.schedule-date{font:800 1.45rem var(--heading);margin:0 0 14px}
+.schedule-timeline li{padding-bottom:22px}
+.schedule-timeline strong{display:block;font-size:1.03rem}
+.schedule-time{font-size:.82rem;font-weight:700;color:var(--accent-dark);margin-bottom:3px}
+.schedule-location{color:var(--muted);font-size:.88rem}
+.schedule-notes{font-size:.9rem;margin:.35rem 0 0;overflow-wrap:anywhere}
+.schedule-actions{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0 8px}
+.schedule-editor-page,.print-schedule{max-width:860px}
+.flight-checkin{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-top:12px;border-top:1px solid var(--border)}
+.flight-checkin small{flex:1;min-width:140px}
+@media(max-width:580px){.hero-copy h1{max-width:100%}.schedule-actions .btn{width:100%}.schedule-heading .btn{width:100%}.flight-checkin{align-items:start;flex-direction:column}.flight-checkin small{min-width:0}}
+@media print{
+  .schedule-print-page{display:block;background:white;color:#111;font-size:12pt}
+  .schedule-print-page .custom-navbar,.schedule-print-page .preview-banner,.schedule-print-page .site-footer,.schedule-print-page .skip-link,.schedule-print-page .flash-stack,.schedule-print-page .print-controls{display:none!important}
+  .print-schedule{max-width:none;width:100%;padding:0;margin:0}
+  .print-schedule h1{font-size:24pt;line-height:1.15}
+  .print-schedule .schedule-date{font-size:16pt;break-after:avoid}
+  .print-schedule .timeline li{break-inside:avoid;page-break-inside:avoid}
+  .print-schedule .schedule-time{color:#222}
+  @page{margin:15mm}
+}

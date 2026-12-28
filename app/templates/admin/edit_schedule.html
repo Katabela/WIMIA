@@ -1,0 +1,21 @@
+{% extends 'partials/base.html' %}
+{% block title %}Edit schedule | WIMIA{% endblock %}
+{% block content %}
+<div class="container page-shell schedule-editor-page">
+  <a class="back-link" href="{{ url_for('main.event_detail', event_id=event.id) }}#schedule">← Back to itinerary</a>
+  <header class="page-header"><div><div class="eyebrow">Edit schedule</div><h1>{{ event.name }}</h1>
+    <p class="muted">{{ event.location }} · {{ event.timezone }}</p></div></header>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <section class="panel">
+      <h2>Activities & timings</h2>
+      <p class="muted">Add, remove or rearrange activities by editing their times. Entries appear in chronological order. {% if event.status == 'published' %}When you save, all assigned coaches see your updates.{% endif %}</p>
+      {% include 'admin/_schedule_editor.html' %}
+    </section>
+    <div class="form-actions mt-3">
+      <a class="btn btn-outline-secondary" href="{{ url_for('main.event_detail', event_id=event.id) }}#schedule">Cancel</a>
+      <button type="submit" class="btn btn-primary">Save schedule →</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

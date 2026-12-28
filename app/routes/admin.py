@@ -7,9 +7,11 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from email_validator import validate_email, EmailNotValidError
 from flask import Blueprint, current_app, render_template, redirect, url_for, request, flash, abort
 from flask_login import login_required, current_user
-from app.models import Event, User, Assignment, EventDay, FlightInfo, Notification, PackingCheck, db
+from app.models import Event, User, Assignment, FlightInfo, Notification, PackingCheck, db
 from app.utils import admin_required
 from app.itineraries import managed_event
+from app.airlines import valid_checkin_url
+from app.schedules import parse_event_days, replace_schedule, schedule_version
 from app.notifications import queue_notice
 from werkzeug.utils import secure_filename
 
@@ -19,7 +21,7 @@ EVENT_FIELDS = ("name", "location", "alternate_travel", "rental_car_info", "coac
     "coach_email", "coach_phone", "accommodation_name", "accommodation_address",
     "accommodation_airbnb_link", "style", "cheer_level", "team_info", "packing_list", "emergency_contact")
 FLIGHT_FIELDS = ("email", "name", "flight_departure_datetime", "flight_return_datetime", "flight_airline",
-    "flight_bag_info", "flight_confirmation_code", "departure_airport", "arrival_airport", "flight_number", "travel_notes")
+    "flight_bag_info", "flight_confirmation_code", "departure_airport", "arrival_airport", "flight_number", "travel_notes", "checkin_url")
 
 
 def normalized_email(value):
@@ -42,21 +44,6 @@ def save_schedule_file(file):
 
 def parse_datetime(value):
     return datetime.fromisoformat(value) if value else None
-
-
-def parse_event_days(form):
-    starts, ends = form.getlist("event_start_times"), form.getlist("event_end_times")
-    if not starts or len(starts) != len(ends):
-        raise ValueError("Add at least one complete event day.")
-    days = []
-    for a, b in zip(starts, ends):
-        start, end = parse_datetime(a), parse_datetime(b)
-        if not start or not end:
-            raise ValueError("Every event day needs a start and end time.")
-        if start.tzinfo or end.tzinfo or end <= start:
-            raise ValueError("Each event day must end after it starts; use local times.")
-        days.append((start, end))
-    return sorted(days)
 
 
 def event_query():
@@ -91,6 +78,8 @@ def read_flights(form):
     rows = [form.getlist(key if key.startswith("flight_") else "flight_" + key) for key in FLIGHT_FIELDS]
     if not rows[0]:
         return []
+    if not rows[-1]:
+        rows[-1] = [""] * len(rows[0])  # Compatibility with old flight forms.
     if any(len(row) != len(rows[0]) for row in rows):
         raise ValueError("Please complete or remove each flight entry.")
     flights = []
@@ -109,6 +98,9 @@ def read_flights(form):
             data[field] = parse_datetime(data[field])
             if data[field] and data[field].tzinfo:
                 raise ValueError("Enter flight times in local airport time.")
+        data["checkin_url"] = data["checkin_url"].strip() or None
+        if data["checkin_url"] and not valid_checkin_url(data["checkin_url"]):
+            raise ValueError("Use an official HTTPS airline check-in link (no login credentials).")
         flights.append(data)
     return flights
 
@@ -163,9 +155,11 @@ def save_event(event=None):
     users = coach_directory(event)
     template = "admin/edit_event.html" if event else "admin/add_event.html"
     if request.method == "GET":
-        return render_template(template, event=event, users=users)
+        return render_template(template, event=event, users=users, schedule_revision=schedule_version(event) if event else "")
     try:
         values, days, flights, selected, invite = read_event(request.form, users)
+        if event and request.form.get("schedule_version") and request.form["schedule_version"] != schedule_version(event):
+            raise ValueError("The schedule has changed since you opened it. Review the latest version and save again.")
         if event and event.status == "published" and values["status"] == "draft":
             raise ValueError("Published itineraries cannot be hidden silently. Cancel the event if plans change.")
         if invite:
@@ -181,7 +175,7 @@ def save_event(event=None):
             setattr(event, key, value)
         if uploaded:
             event.schedule_file = uploaded
-        event.event_days = [EventDay(day_number=i, start_datetime=start, end_datetime=end) for i, (start, end) in enumerate(days, 1)]
+        replace_schedule(event, days)
         event.flights = [FlightInfo(**data) for data in flights]
         event.assignments = [a for a in event.assignments if a.user_id in selected]
         for uid in selected - old_users:
@@ -200,7 +194,7 @@ def save_event(event=None):
     except (ValueError, EmailNotValidError) as error:
         db.session.rollback()
         flash(str(error), "danger")
-        return render_template(template, event=event if event and event.id else None, users=users), 400
+        return render_template(template, event=event if event and event.id else None, users=users, schedule_revision=schedule_version(event) if event and event.id else ""), 400
 
 
 @admin_bp.route("/event/add", methods=["GET", "POST"])
@@ -215,6 +209,30 @@ def add_event():
 @admin_required
 def edit_event(event_id):
     return save_event(managed_event(event_id))
+
+
+@admin_bp.route("/event/<int:event_id>/schedule/edit", methods=["GET", "POST"])
+@login_required
+@admin_required
+def edit_schedule(event_id):
+    event = managed_event(event_id)
+    if request.method == "POST":
+        try:
+            if request.form.get("schedule_version") != schedule_version(event):
+                raise ValueError("The schedule has changed since you opened it. Review the latest version and try again.")
+            rows = parse_event_days(request.form)
+            changed = replace_schedule(event, rows)
+            if changed and event.status == "published":
+                for assignment in event.assignments:
+                    queue_notice(assignment.user, "updated", event)
+            db.session.commit()
+            flash("Schedule updated. Coaches can see the latest version." if changed else "Schedule is already up to date.", "success")
+            return redirect(url_for("main.event_detail", event_id=event.id) + "#schedule")
+        except ValueError as error:
+            db.session.rollback()
+            flash(str(error), "danger")
+            return render_template("admin/edit_schedule.html", event=event, schedule_revision=schedule_version(event)), 400
+    return render_template("admin/edit_schedule.html", event=event, schedule_revision=schedule_version(event))
 
 
 @admin_bp.post("/event/<int:event_id>/delete")
