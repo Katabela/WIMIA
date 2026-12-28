@@ -22,23 +22,29 @@
 {% endif %}</article>{% else %}<p class="muted">No flights are recorded for {{ 'this event' if managing else 'you' }} yet.</p>{% endfor %}
 {% if event.alternate_travel or event.rental_car_info %}<h3 class="mt-3">Ground transportation</h3><p class="prelines">{{ event.alternate_travel or '' }}{% if event.rental_car_info %}{{ '\n' ~ event.rental_car_info }}{% endif %}</p>{% endif %}</section>
 <section class="panel" id="schedule">
-<div class="schedule-heading"><div><h2>Event schedule</h2><p class="muted">Local time · {{ event.timezone }}</p></div>{% if managing %}<a class="btn btn-primary" href="{{ url_for('admin.edit_schedule',event_id=event.id) }}">Edit schedule</a>{% endif %}</div>
-{% include 'partials/_schedule_timeline.html' %}
-{% if schedule_groups %}<div class="schedule-actions">
-<a class="btn btn-outline-secondary" href="{{ url_for('main.download_schedule',event_id=event.id) }}">Download schedule (CSV) ↓</a>
-<a class="btn btn-outline-secondary" href="{{ url_for('main.print_schedule',event_id=event.id) }}" target="_blank" rel="noopener">Print / save as PDF ↗</a>
-<button class="btn btn-outline-secondary" type="button" data-share-schedule hidden>Share to Notes ↗</button>
-<button class="btn btn-outline-secondary" type="button" data-copy-schedule hidden>Copy for Notes</button>
-</div>
-<div data-notes-schedule>
-  <details class="notes-schedule-details"><summary>Notes-ready text</summary>
-    <p class="muted small mt-2">Copy this into your Notes app, or download a plain-text file. On supported devices, use Share to Notes and choose Notes in the share sheet.</p>
-    <textarea readonly class="form-control notes-schedule-text" aria-label="Schedule text for Notes" rows="7" spellcheck="false">{{ schedule_notes_text }}</textarea>
-    <a class="btn btn-outline-secondary btn-sm mt-2" href="{{ url_for('main.download_schedule_notes',event_id=event.id) }}">Download text file ↓</a>
-  </details>
-  <p class="notes-feedback small mb-1" role="status" aria-live="polite"></p>
-</div><small class="muted">Downloaded, printed and Notes copies are snapshots. Check this page for the latest changes.</small>{% endif %}
-{% if event.schedule_file %}<div class="mt-3"><a href="{{ url_for('main.event_schedule',event_id=event.id) }}">Download attached schedule document ↓</a></div>{% endif %}</section>
+  <div class="schedule-heading"><div><h2>Event schedule</h2><p class="muted">Local time · {{ event_time_label(event) }}</p></div>{% if managing %}<a class="btn btn-outline-secondary" href="{{ url_for('admin.edit_event',event_id=event.id) }}#schedule">Edit sessions</a>{% endif %}</div>
+  {% include 'partials/_schedule_timeline.html' %}
+</section>
+<section class="panel" id="full-schedule">
+  <div class="schedule-heading"><div><h2>Full session breakdown</h2>{% set total_activities=event.event_days|map(attribute='activities')|map('length')|sum %}<p class="muted">{% if total_activities %}{{ total_activities }} detailed {{ 'activity' if total_activities == 1 else 'activities' }} across {{ event.event_days|length }} {{ 'session' if event.event_days|length == 1 else 'sessions' }}.{% else %}No detailed activities have been added yet.{% endif %}</p></div></div>
+  {% if schedule_groups %}<div class="schedule-actions">
+    <a class="btn btn-primary" href="{{ url_for('main.print_schedule',event_id=event.id) }}" target="_blank" rel="noopener">View / print full schedule ↗</a>
+    <a class="btn btn-outline-secondary" href="{{ url_for('main.download_schedule',event_id=event.id) }}">Download full schedule (CSV) ↓</a>
+    {% if managing %}<a class="btn btn-outline-secondary" href="{{ url_for('admin.edit_schedule',event_id=event.id) }}">Edit full schedule</a>{% endif %}
+    <button class="btn btn-outline-secondary" type="button" data-share-schedule hidden>Share to Notes ↗</button>
+    <button class="btn btn-outline-secondary" type="button" data-copy-schedule hidden>Copy for Notes</button>
+  </div>
+  <div data-notes-schedule>
+    <details class="notes-schedule-details"><summary>Notes-ready text</summary>
+      <p class="muted small mt-2">Copy the full schedule into Notes, or download a plain-text file.</p>
+      <textarea readonly class="form-control notes-schedule-text" aria-label="Schedule text for Notes" rows="7" spellcheck="false">{{ schedule_notes_text }}</textarea>
+      <a class="btn btn-outline-secondary btn-sm mt-2" href="{{ url_for('main.download_schedule_notes',event_id=event.id) }}">Download text file ↓</a>
+    </details>
+    <p class="notes-feedback small mb-1" role="status" aria-live="polite"></p>
+  </div><small class="muted">Downloads are snapshots. Check WIMIA for the latest changes.</small>
+  {% elif managing %}<a class="btn btn-primary" href="{{ url_for('admin.edit_schedule',event_id=event.id) }}">Edit full schedule</a>{% endif %}
+  {% if event.schedule_file %}<div class="mt-3"><a href="{{ url_for('main.event_schedule',event_id=event.id) }}">Download attached schedule document ↓</a></div>{% endif %}
+</section>
 {% if event.team_info or event.style or event.cheer_level %}<section class="panel"><h2>Event notes</h2><p>{{ event.style or '' }} {{ event.cheer_level or '' }}</p><p class="prelines">{{ event.team_info or '' }}</p></section>{% endif %}
 </div><aside class="stack">
 <section class="panel" id="stay"><h2>Accommodation</h2>{% if event.accommodation_name or event.accommodation_address %}<h3>{{ event.accommodation_name }}</h3><p>{{ event.accommodation_address or '' }}</p>{% if event.accommodation_airbnb_link and event.accommodation_airbnb_link.startswith(('https://','http://')) %}<a target="_blank" rel="noopener noreferrer" href="{{ event.accommodation_airbnb_link }}">View accommodation ↗</a>{% endif %}{% else %}<p class="muted">Accommodation to be confirmed.</p>{% endif %}</section>

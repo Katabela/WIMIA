@@ -1,5 +1,5 @@
 {% extends 'partials/base.html' %}
-{% block title %}{{ event.name }} · Printable schedule | WIMIA{% endblock %}
+{% block title %}{{ event.name }} · Full schedule | WIMIA{% endblock %}
 {% block body_class %}schedule-print-page{% endblock %}
 {% block content %}
 <div class="container page-shell print-schedule">
@@ -7,10 +7,27 @@
     <a class="btn btn-outline-secondary" href="{{ url_for('main.event_detail', event_id=event.id) }}#schedule">← Back to itinerary</a>
     <button class="btn btn-primary" type="button" data-print-schedule>Print / Save as PDF</button>
   </div>
-  <div class="eyebrow">WIMIA · Event schedule</div>
+  <div class="eyebrow">WIMIA · Full session breakdown</div>
   <h1>{{ event.name }}</h1>
-  <p class="muted">{{ event.location }} · {{ event_dates(event) }}<br>Local time · {{ event.timezone }}{% if event.status == 'cancelled' %} · CANCELLED{% endif %}</p>
-  {% include 'partials/_schedule_timeline.html' %}
+  <p class="muted">{{ event.location }} · {{ event_dates(event) }}<br>Local time · {{ event_time_label(event) }}{% if event.status == 'cancelled' %} · CANCELLED{% endif %}</p>
+  {% for date, sessions in schedule_groups %}
+  <section class="print-session-day"><h2>{{ date.strftime('%A, %B %d, %Y') }}</h2>
+    {% for session in sessions %}<article class="print-session">
+      <div class="print-session-header"><h3>{{ session_label(session) }}</h3><strong>{{ time_range(session) }} · {{ event_time_label(event) }}</strong></div>
+      {% if session.location %}<p class="muted mb-1">{{ session.location }}</p>{% endif %}
+      {% if session.notes %}<p class="prelines">{{ session.notes }}</p>{% endif %}
+      {% if session.activities %}
+      <div class="full-activity-list">
+        {% for activity in sorted_activities(session) %}<div class="full-activity">
+          <div class="schedule-time">{% if activity.start_datetime.date() != date %}{{ activity.start_datetime.strftime('%b %d, ') }}{% endif %}{{ time_range(activity) }}</div>
+          <div><strong>{{ activity.title }}</strong>{% if activity.location %}<div class="muted small">{{ activity.location }}</div>{% endif %}{% if activity.notes %}<p class="schedule-notes prelines">{{ activity.notes }}</p>{% endif %}</div>
+        </div>{% endfor %}
+      </div>
+      {% else %}<p class="muted small mb-0">No detailed activity timings added for this session yet.</p>{% endif %}
+    </article>{% endfor %}
+  </section>
+  {% else %}<p class="muted">Schedule to be confirmed.</p>{% endfor %}
+
   <p class="small muted mt-4">This is a snapshot. Check WIMIA for the latest schedule.</p>
 </div>
 {% endblock %}

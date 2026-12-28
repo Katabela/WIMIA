@@ -81,8 +81,8 @@ def test_live_schedule_editor_permissions_download_and_persistence(app, client):
     assert "attachment" in download.headers["Content-Disposition"]
     assert "no-store" in download.headers["Cache-Control"]
     rows = list(csv.reader(io.StringIO(download.data.decode("utf-8-sig"))))
-    assert rows[1][5:] == ["Warm-up","Court 2","'=1+1"]
-    assert rows[2][2] == "America/New_York"
+    assert rows[1][5:] == ["Warm-up","Court 2","'=1+1","Warm-up","Session"]
+    assert rows[2][2] == "ET"
     printable = coach.get(detail+"/schedule/print")
     assert printable.status_code == 200 and b"Print / Save as PDF" in printable.data and b"Warm-up" in printable.data
     assert b"PRIVATE" not in download.data and b"PRIVATE" not in printable.data

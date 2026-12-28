@@ -108,6 +108,22 @@ class EventDay(db.Model):
     title = db.Column(db.String(150))
     location = db.Column(db.String(200))
     notes = db.Column(db.Text)
+    activities = db.relationship("SessionActivity", back_populates="session", cascade="all, delete-orphan",
+        order_by="SessionActivity.start_datetime")
+
+
+class SessionActivity(db.Model):
+    """A coaching activity within one event-local session."""
+    __tablename__ = "session_activities"
+
+    id = db.Column(db.Integer, primary_key=True)
+    event_day_id = db.Column(db.Integer, db.ForeignKey("event_days.id", ondelete="CASCADE"), nullable=False, index=True)
+    start_datetime = db.Column(db.DateTime, nullable=False)
+    end_datetime = db.Column(db.DateTime, nullable=False)
+    title = db.Column(db.String(150), nullable=False)
+    location = db.Column(db.String(200))
+    notes = db.Column(db.Text)
+    session = db.relationship("EventDay", back_populates="activities")
 
 
 class Assignment(db.Model):

@@ -1,20 +1,20 @@
 {% extends 'partials/base.html' %}
-{% block title %}Edit schedule | WIMIA{% endblock %}
+{% block title %}Edit full schedule | WIMIA{% endblock %}
 {% block content %}
 <div class="container page-shell schedule-editor-page">
   <a class="back-link" href="{{ url_for('main.event_detail', event_id=event.id) }}#schedule">← Back to itinerary</a>
-  <header class="page-header dashboard-heading"><div><div class="eyebrow">Edit schedule</div><h1><span class="paper-title">{{ event.name }}</span></h1>
-    <p class="muted">{{ event.location }} · {{ event.timezone }}</p></div></header>
+  <header class="page-header dashboard-heading"><div><div class="eyebrow">Edit full schedule</div><h1><span class="paper-title">{{ event.name }}</span></h1>
+    <p class="muted">{{ event.location }} · Local time ({{ event_time_label(event) }})</p></div></header>
   <form method="post">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <section class="panel">
-      <h2>Activities & timings</h2>
-      <p class="muted">Add, remove or rearrange activities by editing their times. Entries appear in chronological order. {% if event.status == 'published' %}When you save, all assigned coaches see your updates.{% endif %}</p>
-      {% include 'admin/_schedule_editor.html' %}
+      <h2>Sessions &amp; activity timings</h2>
+      <p class="muted">Add a session, then add the skills and activities in each time block. Keep each activity within its session. {% if event.status == 'published' %}When you save, assigned coaches see the latest schedule.{% endif %}</p>
+      {% set full_schedule=true %}{% include 'admin/_schedule_editor.html' %}
     </section>
     <div class="form-actions mt-3">
       <a class="btn btn-outline-secondary" href="{{ url_for('main.event_detail', event_id=event.id) }}#schedule">Cancel</a>
-      <button type="submit" class="btn btn-primary">Save schedule →</button>
+      <button type="submit" class="btn btn-primary">Save full schedule →</button>
     </div>
   </form>
 </div>

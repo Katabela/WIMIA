@@ -16,7 +16,9 @@ def create_app():
     if not app.config.get("SQLALCHEMY_DATABASE_URI"):
         raise RuntimeError("DATABASE_URL or DATABASE_URI must be configured")
     from app.itineraries import event_dates
-    app.jinja_env.globals.update(enumerate=enumerate, event_dates=event_dates)
+    from app.schedules import event_time_label, session_label, time_range, sorted_activities
+    app.jinja_env.globals.update(enumerate=enumerate, event_dates=event_dates, event_time_label=event_time_label,
+        session_label=session_label, time_range=time_range, sorted_activities=sorted_activities)
 
     db.init_app(app)
     mail.init_app(app)

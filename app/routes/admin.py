@@ -11,7 +11,7 @@ from app.models import Event, User, Assignment, FlightInfo, Notification, Packin
 from app.utils import admin_required
 from app.itineraries import managed_event
 from app.airlines import valid_checkin_url
-from app.schedules import parse_event_days, replace_schedule, schedule_version
+from app.schedules import parse_event_days, replace_schedule, schedule_version, editor_sessions
 from app.notifications import queue_notice
 from werkzeug.utils import secure_filename
 
@@ -138,7 +138,7 @@ def read_event(form, users):
         raise ValueError("Select coaches from your directory.")
     invite = form.get("new_invite_email", "").strip()
     invite = normalized_email(invite) if invite else None
-    return values, parse_event_days(form), read_flights(form), selected, invite
+    return values, parse_event_days(form, sort=False), read_flights(form), selected, invite
 
 
 def ordered_events(query):
@@ -199,7 +199,7 @@ def save_event(event=None):
     users = coach_directory(event)
     template = "admin/edit_event.html" if event else "admin/add_event.html"
     if request.method == "GET":
-        return render_template(template, event=event, users=users, schedule_revision=schedule_version(event) if event else "")
+        return render_template(template, event=event, users=users, schedule_revision=schedule_version(event) if event else "", schedule_sessions=editor_sessions(event))
     try:
         values, days, flights, selected, invite = read_event(request.form, users)
         if event and request.form.get("schedule_version") and request.form["schedule_version"] != schedule_version(event):
@@ -219,7 +219,7 @@ def save_event(event=None):
             setattr(event, key, value)
         if uploaded:
             event.schedule_file = uploaded
-        replace_schedule(event, days)
+        replace_schedule(event, days, request.form)
         event.flights = [FlightInfo(**data) for data in flights]
         event.assignments = [a for a in event.assignments if a.user_id in selected]
         for uid in selected - old_users:
@@ -238,7 +238,7 @@ def save_event(event=None):
     except (ValueError, EmailNotValidError) as error:
         db.session.rollback()
         flash(str(error), "danger")
-        return render_template(template, event=event if event and event.id else None, users=users, schedule_revision=schedule_version(event) if event and event.id else ""), 400
+        return render_template(template, event=event if event and event.id else None, users=users, schedule_revision=schedule_version(event) if event and event.id else "", schedule_sessions=editor_sessions(event if event and event.id else None)), 400
 
 
 @admin_bp.route("/event/add", methods=["GET", "POST"])
@@ -264,8 +264,8 @@ def edit_schedule(event_id):
         try:
             if request.form.get("schedule_version") != schedule_version(event):
                 raise ValueError("The schedule has changed since you opened it. Review the latest version and try again.")
-            rows = parse_event_days(request.form)
-            changed = replace_schedule(event, rows)
+            rows = parse_event_days(request.form, sort=False)
+            changed = replace_schedule(event, rows, request.form, full=True)
             if changed and event.status == "published":
                 for assignment in event.assignments:
                     queue_notice(assignment.user, "updated", event)
@@ -275,8 +275,9 @@ def edit_schedule(event_id):
         except ValueError as error:
             db.session.rollback()
             flash(str(error), "danger")
-            return render_template("admin/edit_schedule.html", event=event, schedule_revision=schedule_version(event)), 400
-    return render_template("admin/edit_schedule.html", event=event, schedule_revision=schedule_version(event))
+            return render_template("admin/edit_schedule.html", event=event, schedule_revision=schedule_version(event),
+                schedule_sessions=editor_sessions(event, request.form if request.form.get("schedule_version") == schedule_version(event) else None)), 400
+    return render_template("admin/edit_schedule.html", event=event, schedule_revision=schedule_version(event), schedule_sessions=editor_sessions(event))
 
 
 @admin_bp.post("/event/<int:event_id>/delete")

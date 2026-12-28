@@ -250,3 +250,37 @@ h3,h4,h5{font-family:Inter,Arial,sans-serif;letter-spacing:-.035em;font-weight:7
 .packing-save-status.is-error{color:#993d30}
 .packing-check input:not(:checked){background-color:var(--white);border:1.5px solid #818b76}
 .packing-check input:checked{border-color:var(--forest)}
+
+/* Event-local session overview and nested coaching timeline editor. */
+#schedule .session-overview li:last-child{padding-bottom:4px}
+#schedule .schedule-day:last-child{margin-bottom:0}
+#full-schedule .schedule-actions{margin-top:18px}
+.session-entry{padding:18px;margin-bottom:17px;background:var(--paper);border-color:var(--border)}
+.session-entry-header{padding-bottom:10px;margin-bottom:16px;border-bottom:1px solid var(--border)}
+.session-entry-header strong{font-family:var(--hand);font-size:1.22rem;font-weight:400;color:var(--forest)}
+.session-breakdown{margin-top:20px;padding-top:17px;border-top:1px dashed var(--border)}
+.session-breakdown-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:13px}
+.session-breakdown-heading h3{font-size:1rem;margin:0}
+.activity-entry{border:1px solid var(--border);border-radius:4px;background:var(--white);padding:13px;margin-bottom:10px}
+.activity-fields{display:grid;grid-template-columns:minmax(105px,.75fr) minmax(105px,.75fr) minmax(140px,1.5fr) auto;gap:10px;align-items:end}
+.activity-fields label{min-width:0;font-size:.84rem}
+.activity-fields .form-control{min-width:0;width:100%}
+.activity-fields [data-remove-activity]{min-height:40px}
+.activity-date{grid-column:1/-1}
+.activity-extra{font-size:.82rem;margin-top:10px}
+.activity-extra summary{color:var(--forest);font-weight:600;cursor:pointer}
+.activity-extra .form-grid{padding-top:10px}
+.schedule-editor-page{max-width:1060px}
+.print-session-day{margin-top:24px}
+.print-session-day>h2{margin-bottom:13px;font-size:1.35rem}
+.print-session{border:1px solid var(--border);background:var(--white);padding:21px;margin:0 0 16px;border-radius:4px}
+.print-session-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.print-session-header h3{font-size:1.15rem;margin:0}
+.print-session-header strong{font-size:.88rem;color:var(--forest)}
+.full-activity{display:grid;grid-template-columns:minmax(130px,.65fr) minmax(0,1.35fr);gap:12px;border-top:1px dashed var(--border);padding:12px 0;align-items:start}
+.full-activity:last-child{padding-bottom:0}
+.full-activity strong{font-size:.95rem}
+.full-activity .schedule-notes{margin-bottom:0}
+@media(max-width:1000px){.activity-fields{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.activity-name{grid-column:1/-1}.activity-fields [data-remove-activity]{justify-self:start;min-height:32px}}
+@media(max-width:580px){.session-entry{padding:13px}.activity-entry{padding:10px}.session-entry-header strong{font-size:1.08rem}.full-activity{grid-template-columns:1fr;gap:4px}.print-session{padding:16px}.schedule-editor-page .form-actions .btn{flex:1}.activity-fields input{max-width:100%}}
+@media print{.print-session{box-shadow:none;border:0;padding:0;margin-bottom:20px;break-inside:auto}.print-session-header{break-after:avoid}.full-activity{break-inside:avoid;grid-template-columns:150px 1fr}.print-session-day>h2{break-after:avoid}}
