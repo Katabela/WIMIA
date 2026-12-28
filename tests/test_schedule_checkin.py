@@ -146,5 +146,11 @@ def test_preview_additive_migration_preserves_rows(app):
 
 def test_hero_tagline(client):
     response = client.get("/")
-    assert "What’s my<br>itinerary<br><span>again?</span>" in response.get_data(as_text=True)
+    html = response.get_data(as_text=True)
+    assert response.status_code == 200
+    assert 'aria-label="What’s my itinerary again?"' in html
+    assert 'journal-cutout' in html and 'journal-sign-heading' in html
+    assert 'How it works</a>' not in html and 'Sample itinerary</a>' not in html
+    assert 'href="/auth/login"' in html and 'href="/auth/register"' in html
+    assert 'Example itinerary · demo data' not in html
     assert b"plane.png" in response.data and b"scroll-quote" in response.data

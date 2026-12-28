@@ -1,7 +1,7 @@
 {% from 'partials/_avatar.html' import avatar %}
 <nav class="navbar navbar-expand-md custom-navbar" aria-label="Main navigation">
   <div class="container">
-    <a class="navbar-brand" href="{{ url_for('main.index') }}">WIMIA<span>.</span></a>
+    <a class="navbar-brand" href="{{ url_for('main.index') }}" aria-label="WIMIA home">wimia<span>.</span></a>
     <button class="navbar-toggler" type="button" aria-label="Toggle navigation" aria-expanded="false" aria-controls="navbarNav" data-bs-toggle="collapse" data-bs-target="#navbarNav"><span class="navbar-toggler-icon"></span></button>
     <div class="collapse navbar-collapse" id="navbarNav">
       <ul class="navbar-nav ms-auto align-items-md-center gap-md-2">
@@ -11,7 +11,7 @@
         {% else %}<li><a class="nav-link {% if request.endpoint == 'main.dashboard' %}active{% endif %}" href="{{ url_for('main.dashboard') }}">My itineraries</a></li>{% endif %}
         <li><a class="nav-link profile-nav" href="{{ url_for('main.settings') }}">{{ avatar(current_user, 'profile-avatar-sm') }} <span>Account</span></a></li>
         <li><form method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-outline-secondary btn-sm">Sign out</button></form></li>
-        {% else %}<li><a class="nav-link" href="{{ url_for('auth.login') }}">Sign in</a></li><li><a class="btn btn-primary" href="{{ url_for('auth.register') }}">Create account</a></li>{% endif %}
+        {% else %}<li><a class="nav-link" href="{{ url_for('auth.login') }}">Sign in</a></li><li><a class="btn btn-primary" href="{{ url_for('auth.register') }}">Get started</a></li>{% endif %}
       </ul>
     </div>
   </div>
