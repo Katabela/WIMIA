@@ -1,3 +1,4 @@
+{% from 'partials/_avatar.html' import avatar %}
 <nav class="navbar navbar-expand-md custom-navbar" aria-label="Main navigation">
   <div class="container">
     <a class="navbar-brand" href="{{ url_for('main.index') }}">WIMIA<span>.</span></a>
@@ -8,7 +9,7 @@
         {% if current_user.role in ['admin','manager'] %}<li><a class="nav-link {% if request.endpoint == 'admin.dashboard' %}active{% endif %}" href="{{ url_for('admin.dashboard') }}">Manage events</a></li>
         <li><a class="nav-link" href="{{ url_for('admin.send_signup_link') }}">Invite coach</a></li>
         {% else %}<li><a class="nav-link {% if request.endpoint == 'main.dashboard' %}active{% endif %}" href="{{ url_for('main.dashboard') }}">My itineraries</a></li>{% endif %}
-        <li><a class="nav-link" href="{{ url_for('main.settings') }}">Account</a></li>
+        <li><a class="nav-link profile-nav" href="{{ url_for('main.settings') }}">{{ avatar(current_user, 'profile-avatar-sm') }} <span>Account</span></a></li>
         <li><form method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-outline-secondary btn-sm">Sign out</button></form></li>
         {% else %}<li><a class="nav-link" href="{{ url_for('auth.login') }}">Sign in</a></li><li><a class="btn btn-primary" href="{{ url_for('auth.register') }}">Create account</a></li>{% endif %}
       </ul>

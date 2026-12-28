@@ -1,5 +1,6 @@
 from app.extensions import db
 from flask_login import UserMixin
+from sqlalchemy.orm import deferred
 from werkzeug.security import generate_password_hash, check_password_hash
 
 class User(UserMixin, db.Model):
@@ -11,6 +12,18 @@ class User(UserMixin, db.Model):
     password_hash = db.Column(db.String(512), nullable=False)
     role = db.Column(db.String(20), nullable=False, default="employee")
     email_opt_in = db.Column(db.Boolean, default=True)
+
+    date_of_birth = db.Column(db.Date)
+    profile_photo = deferred(db.Column(db.LargeBinary))
+    profile_photo_version = db.Column(db.String(32))
+    profile_prompt_dismissed = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
+
+    @property
+    def initials(self):
+        parts = self.fullname.strip().split() if self.fullname else []
+        if not parts:
+            return "?"
+        return (parts[0][0] + parts[-1][0] if len(parts) > 1 else parts[0][:2]).upper()
 
     invite_pending = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
 

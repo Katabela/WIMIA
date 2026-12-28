@@ -81,3 +81,27 @@ def schedule_csv(event):
             entry.end_datetime.strftime("%Y-%m-%d %H:%M"),
             entry.title or "Event session", entry.location, entry.notes)])
     return output.getvalue()
+
+
+def schedule_text(event):
+    """A plain-text snapshot suitable for Notes, with no private flight data."""
+    lines = [event.name, event.location, f"Event schedule · Local time: {event.timezone}"]
+    if event.status == "cancelled":
+        lines.append("CANCELLED")
+    for day, entries in schedule_groups(event):
+        lines.extend(["", day.strftime("%A, %B %d, %Y")])
+        for entry in entries:
+            start = entry.start_datetime.strftime("%I:%M %p").lstrip("0")
+            end = entry.end_datetime.strftime("%I:%M %p").lstrip("0")
+            if entry.end_datetime.date() != day:
+                end = entry.end_datetime.strftime("%b %d, ") + end
+            lines.append(f"{start} – {end} | {entry.title or 'Event session'}")
+            if entry.location:
+                lines.append(f"Location: {entry.location}")
+            if entry.notes:
+                lines.extend(entry.notes.splitlines())
+            lines.append("")
+    if not event.event_days:
+        lines.extend(["", "Schedule to be confirmed."])
+    lines.extend(["", "Offline copy · Check WIMIA for the latest updates."])
+    return "\n".join(lines).strip() + "\n"

@@ -1,23 +1,37 @@
-{% extends 'partials/base.html' %} {% block content %}
-<div class="container mt-5">
-  <h2>Account Settings</h2>
-  <form
-    method="POST"
-    action="{{ url_for('main.update_profile') }}"
-    class="mt-4"
-  >
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-    <div class="mb-3">
-      <label for="fullname" class="form-label">Full Name</label>
-      <input
-        type="text"
-        class="form-control"
-        name="fullname"
-        value="{{ user.fullname }}"
-        required
-      />
-    </div>
-    <button type="submit" class="btn btn-success">Save Changes</button>
+{% extends 'partials/base.html' %}
+{% from 'partials/_avatar.html' import avatar %}
+{% block title %}{{ 'Set up your account' if setup else 'Account settings' }} | WIMIA{% endblock %}
+{% block content %}
+<div class="container page-shell profile-page">
+  <a class="back-link" href="{{ return_to if setup and return_to else url_for('main.dashboard') }}">← Back to dashboard</a>
+  <header class="profile-page-heading"><div class="eyebrow">Your account</div>
+    <h1>{{ 'Set up your account' if setup else 'Your profile' }}</h1>
+    <p class="muted">Manage how you appear in WIMIA. A photo and date of birth are optional.</p>
+  </header>
+  <form method="post" action="{{ url_for('main.update_profile') }}" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="setup" value="{{ '1' if setup else '0' }}">
+    <input type="hidden" name="next" value="{{ return_to or '' }}">
+    <section class="panel profile-panel">
+      <div class="profile-upload-row">
+        <div class="profile-preview" data-profile-preview>{{ avatar(user, 'profile-avatar-xl') }}<img class="avatar-new-preview" alt="New profile picture preview" hidden></div>
+        <div class="profile-upload-fields">
+          <h2>Profile picture</h2>
+          <p class="muted">{% if user.role == "employee" %}Your assigned event coordinators can see this photo.{% else %}Your photo appears in your own account navigation.{% endif %} Without one, we’ll show your initials.</p>
+          <label for="profile_photo" class="form-label">Upload a photo (optional)</label>
+          <input class="form-control" type="file" id="profile_photo" name="profile_photo" accept="image/jpeg,image/png,image/webp">
+          <small class="muted d-block mt-1">JPG, PNG or WebP · up to 5 MB. Cropped to a square automatically.</small>
+          {% if user.profile_photo_version %}<label class="check-row mt-2"><input type="checkbox" name="remove_photo" id="remove_photo"> Remove current photo</label>{% endif %}
+        </div>
+      </div>
+      <hr>
+      <div class="form-grid">
+        <label class="wide">Full name <input class="form-control" name="fullname" autocomplete="name" value="{{ form_name }}" maxlength="120" required></label>
+        <label class="wide">Email <input class="form-control" type="email" value="{{ user.email }}" readonly aria-readonly="true"><small class="muted">Your account email is used for itinerary assignments.</small></label>
+        <label class="wide">Date of birth (optional) <input class="form-control" type="date" name="date_of_birth" autocomplete="bday" min="1900-01-01" max="{{ today }}" value="{{ form_birthday }}"><small class="muted">Only visible to you in account settings. Not included on event pages, emails or downloads.</small></label>
+      </div>
+      <div class="profile-save"><a class="btn btn-outline-secondary" href="{{ return_to if setup and return_to else url_for('main.dashboard') }}">Cancel</a><button class="btn btn-primary" type="submit">{{ 'Save & continue →' if setup else 'Save profile' }}</button></div>
+    </section>
   </form>
 </div>
 {% endblock %}

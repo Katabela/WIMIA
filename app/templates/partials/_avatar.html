@@ -1,0 +1,6 @@
+{% macro avatar(user, size='', labelled=false) %}
+<span class="profile-avatar {{ size }}" {% if labelled %}role="img" aria-label="{{ user.fullname }}"{% else %}aria-hidden="true"{% endif %} title="{{ user.fullname }}">
+  <span class="avatar-initials">{{ user.initials }}</span>
+  {% if user.profile_photo_version %}<img class="avatar-image" src="{{ url_for('main.profile_photo', user_id=user.id, version=user.profile_photo_version) }}" alt="" loading="lazy" decoding="async">{% endif %}
+</span>
+{% endmacro %}
