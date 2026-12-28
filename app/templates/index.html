@@ -3,8 +3,8 @@
 <section class="home-hero" id="takeoff">
   <div class="container hero-copy">
     <div class="eyebrow light">Travel & event management</div>
-    <h1>Every event.<br>Every detail.<br><span>One itinerary.</span></h1>
-    <p>Organize travel, share schedules, and keep your team ready for what’s next. Everything they need, from departure to arrival.</p>
+    <h1>What’s my<br>itinerary<br><span>again?</span></h1>
+    <p>Everything you need to know, in one place. Flights, schedules, accommodation and event details — all right where you need them.</p>
     <div class="d-flex flex-wrap gap-3">{% if current_user.is_authenticated %}<a class="btn btn-primary btn-lg" href="{{ url_for('main.dashboard') }}">Open dashboard →</a>{% else %}<a class="btn btn-primary btn-lg" href="{{ url_for('auth.register') }}">Get started →</a><a class="btn btn-outline-light btn-lg" href="{{ url_for('auth.login') }}">Sign in</a>{% endif %}</div>
     <a class="scroll-hint" href="#journey">Scroll to explore ↓</a>
   </div>

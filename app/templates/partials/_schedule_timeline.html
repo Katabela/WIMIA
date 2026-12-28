@@ -1,0 +1,15 @@
+{% for date, entries in schedule_groups %}
+<div class="schedule-day">
+  <h3 class="schedule-date">{{ date.strftime('%A, %B %d, %Y') }}</h3>
+  <ol class="timeline schedule-timeline">
+  {% for entry in entries %}
+  <li>
+    <div class="schedule-time">{{ entry.start_datetime.strftime('%I:%M %p').lstrip('0') }} – {% if entry.end_datetime.date() != date %}{{ entry.end_datetime.strftime('%b %d, ') }}{% endif %}{{ entry.end_datetime.strftime('%I:%M %p').lstrip('0') }}</div>
+    <strong>{{ entry.title or 'Event session' }}</strong>
+    {% if entry.location %}<div class="schedule-location">{{ entry.location }}</div>{% endif %}
+    {% if entry.notes %}<p class="schedule-notes prelines">{{ entry.notes }}</p>{% endif %}
+  </li>
+  {% endfor %}
+  </ol>
+</div>
+{% else %}<p class="muted">Schedule to be confirmed.</p>{% endfor %}

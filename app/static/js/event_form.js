@@ -13,13 +13,14 @@ document.addEventListener("DOMContentLoaded", () => {
   document.addEventListener("click", event => {
     if (event.target.matches(".remove-day")) {
       if (document.querySelectorAll("#event-days-container .day-entry").length > 1) event.target.closest(".day-entry").remove();
-      else window.alert("Keep at least one event day.");
+      else window.alert("Keep at least one schedule activity.");
     }
     if (event.target.matches(".remove-flight-entry")) event.target.closest(".flight-entry").remove();
   });
   document.querySelectorAll("form[data-confirm]").forEach(form => form.addEventListener("submit", event => {
     if (!window.confirm(form.dataset.confirm)) event.preventDefault();
   }));
+  document.querySelector("[data-print-schedule]")?.addEventListener("click", () => window.print());
   const status = document.getElementById("status");
   if (status) {
     const formatRequired = () => {

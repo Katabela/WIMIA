@@ -4,10 +4,10 @@ Flask application for event coordinators and coaches. Development work is isolat
 
 ## Experience refresh
 
-- Self-hosted Manrope and Inter typography, Bootstrap, responsive components, and the original airplane artwork with scroll-based movement and word highlighting. Reduced-motion support is included.
+- Self-hosted Graduate, Barlow Condensed and Inter typography, Bootstrap, responsive components, and the original airplane artwork with scroll-based movement and word highlighting. Reduced-motion support is included.
 - Coordinator workspace with event search, draft/published/cancelled states, assigned coach status, and queued/sent/failed email counts. Admins can manage all events; managers can manage events they created, and see only their associated coach directory. Manager roles are provisioned by a trusted administrator, not by registration. This is owner-based access, not a complete multi-organization architecture.
-- Private coach dashboard with upcoming and past events, coach-specific flight and booking details, schedule downloads, packing checklist and email compose links (Gmail, personal/business Outlook, and default client/Apple Mail).
-- The event editor supports multiple flight rows, scheduling, airports, flight numbers, travel notes, accommodation links, emergency/coordinator contacts, and custom packing items. More than one new coach can be added by saving again; existing coaches can be selected together.
+- Private coach dashboard with upcoming and past events, coach-specific flight and booking details, live schedule, editable CSV download and print-to-PDF, packing checklist and email compose links (Gmail, personal/business Outlook, and default client/Apple Mail).
+- The event editor supports multiple flight rows, check-in URLs, detailed schedule activities, airports, flight numbers, travel notes, accommodation links, emergency/coordinator contacts, and custom packing items. More than one new coach can be added by saving again; existing coaches can be selected together.
 - Existing invited placeholders from older versions may require a verified manual account recovery. The migration intentionally does not assume that existing users are unactivated.
 
 ## Local development
@@ -17,7 +17,7 @@ Use a separate disposable database. Never point development/test configuration a
 ```sh
 python -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt pytest
+pip install -r requirements-local.txt pytest
 export SECRET_KEY="$(python -c 'import secrets; print(secrets.token_hex(32))')"
 export DATABASE_URI="sqlite:///local-dev.db"
 export ENV=development
@@ -26,7 +26,11 @@ flask --app app:create_app run
 pytest -q
 ```
 
-For a new disposable local database, initialize with `flask --app app:create_app shell` and `from app.extensions import db; db.create_all()`. The historical Alembic chain assumes earlier tables exist; don't apply that chain to an empty database. To test an existing database, create an isolated schema/data copy and make sure its actual migration revision matches the schema before upgrading.
+For a new disposable local database, initialize with `flask --app app:create_app shell` and `from app.extensions import db; db.create_all()`. The historical Alembic chain assumes earlier tables exist; don't apply that chain to an empty database. To test an existing production-style database, create an isolated schema/data copy and check its actual Alembic revision before upgrading. For an existing disposable SQLite preview built from the previous redesign with db.create_all(), back up the local file, then run `flask --app app:create_app shell` and `from app.preview_schema import ensure_preview_schema; ensure_preview_schema()` to add only the new schedule and check-in columns.
+
+## Live scheduling and check-in
+
+Open an event and choose **Edit schedule** to change only the schedule without resaving flights or assignments. Entries are sorted by start time; coaches can view and download the latest published version. CSV export is editable in spreadsheet apps; the printable schedule supports browser Print / Save as PDF. Uploaded files remain separate attachments. Schedule revisions in the editor help avoid overwriting a newer edit. Check-in links for common carriers use official HTTPS destinations; managers can add an official URL for other carriers. App handoff depends on the airline and device. Never put passenger booking details or login credentials in the check-in URL.
 
 ## Email process and deployment
 
@@ -36,7 +40,7 @@ Before deployment:
 
 1. Back up the production PostgreSQL database and uploaded schedule documents (a source ZIP does not back up deployed data). Review the legacy committed local database and credential-related files privately before any public repository cleanup or credential rotation.
 2. Create an independent Railway staging environment/database and test with fictional users. Do not copy production email credentials into staging without a delivery safeguard.
-3. Verify current Alembic revision. The new migration `b7c1d912e001` is additive from `9c2f0b5141a7`. Existing events become published; existing accounts remain active. Existing events receive the default `America/New_York` time zone, which managers must review and correct if needed. Apply with `flask --app app:create_app db upgrade` only after backup and migration validation against a representative database schema.
+3. Verify current Alembic revision. Migration `b7c1d912e001` is additive from `9c2f0b5141a7`. Migration `c84c2aa74231` adds optional activity name, location, notes and check-in URL without changing existing records. Existing events become published; existing accounts remain active. Existing events receive the default `America/New_York` time zone, which managers must review and correct if needed. Apply with `flask --app app:create_app db upgrade` only after backup and migration validation against a representative database schema.
 4. Configure `DOMAIN_URL` as the correct public HTTPS origin, `SECRET_KEY`, `DATABASE_URL`, and the existing Gmail API configuration (`GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN`, `EMAIL_SENDER`). Never store credentials in Git. Configure persistent schedule upload storage (`UPLOAD_FOLDER`).
 5. Deploy the web process normally. Configure a separate scheduled Railway service from the same release and database to run `flask --app app:create_app send-notifications` at a regular supported interval (e.g. every 15 minutes). It should terminate when the queue batch finishes. Do not run it against staging with real recipients. Without this scheduler the emails remain queued, not delivered.
 6. Verify one internal test invitation, activation, update, cancellation, reminder and the Reply-To address; check failed delivery counts and logs. Verify manager and coach access, mobile browser layouts, and production health. Only then merge and promote this branch.
@@ -46,7 +50,7 @@ The worker offers at-least-once delivery semantics: a provider success immediate
 ## Additional roadmap
 
 - Complete multi-organization membership and role provisioning; account/password recovery and stronger server-side signup throttling.
-- Autosave, fully validated multi-step wizard, reusable itinerary templates, calendar exports, offline/printable itinerary, and documents backed by object storage.
+- Autosave, fully validated multi-step wizard, reusable itinerary templates, calendar exports, complete offline itinerary, and documents backed by object storage.
 - Per-flight time zones/arrival and return legs as structured fields, itinerary confirmation and change history.
 - Detailed email delivery audit and recovery, provider delivery webhooks and stronger idempotency.
 - Staging regression tests against PostgreSQL, live Gmail delivery and accessibility reviews before production rollout.

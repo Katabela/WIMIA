@@ -1,9 +1,14 @@
 from datetime import datetime
-from flask import Blueprint, current_app, render_template, redirect, send_from_directory, url_for, request, flash, abort
+from io import BytesIO
+from flask import Blueprint, current_app, render_template, redirect, send_file, send_from_directory, url_for, request, flash, abort
 from flask_login import current_user, login_required
 from app.extensions import db
 from app.models import Assignment, Event, PackingCheck
 from app.itineraries import accessible_event, can_manage, own_flights, packing_items, email_links, today_for
+
+from app.airlines import airline_checkin
+from app.schedules import schedule_groups, schedule_csv
+from werkzeug.utils import secure_filename
 
 web = Blueprint("main", __name__)
 
@@ -50,7 +55,8 @@ def event_detail(event_id):
     flights = event.flights if can_manage(event) else own_flights(event, current_user)
     checked = {c.item for c in PackingCheck.query.filter_by(user_id=current_user.id, event_id=event.id)}
     return render_template("event_detail.html", event=event, flights=flights,
-        packing=packing_items(event), checked=checked, contact=email_links(event, current_user), managing=can_manage(event))
+        packing=packing_items(event), checked=checked, contact=email_links(event, current_user), managing=can_manage(event),
+        checkin_links={f.id: airline_checkin(f) for f in flights}, schedule_groups=schedule_groups(event))
 
 @web.post("/event/<int:event_id>/packing")
 @login_required
@@ -76,6 +82,26 @@ def event_schedule(event_id):
     if not event.schedule_file:
         abort(404)
     return send_from_directory(current_app.config["UPLOAD_FOLDER"], event.schedule_file, as_attachment=True)
+
+@web.get("/event/<int:event_id>/schedule/download")
+@login_required
+def download_schedule(event_id):
+    event = accessible_event(event_id)
+    filename = (secure_filename(event.name) or f"event-{event.id}") + "-schedule.csv"
+    response = send_file(BytesIO(schedule_csv(event).encode("utf-8-sig")), mimetype="text/csv",
+                         as_attachment=True, download_name=filename, max_age=0)
+    response.headers["Cache-Control"] = "private, no-store"
+    return response
+
+
+@web.get("/event/<int:event_id>/schedule/print")
+@login_required
+def print_schedule(event_id):
+    event = accessible_event(event_id)
+    response = current_app.make_response(render_template("schedule_print.html", event=event, schedule_groups=schedule_groups(event)))
+    response.headers["Cache-Control"] = "private, no-store"
+    return response
+
 
 @web.get("/event/new")
 @login_required
