@@ -115,16 +115,81 @@
 .journal-actions .btn{min-height:48px;display:inline-flex;align-items:center;justify-content:center;gap:16px;font-size:.91rem;font-weight:700;padding:13px 20px;border-radius:3px}
 .journal-actions .btn-primary{--bs-btn-bg:var(--ink);--bs-btn-border-color:var(--ink);--bs-btn-hover-bg:var(--forest);--bs-btn-hover-border-color:var(--forest);--bs-btn-active-bg:var(--forest)}
 .journal-actions .btn-outline-secondary{--bs-btn-border-color:var(--ink);--bs-btn-hover-bg:var(--sage);--bs-btn-hover-color:var(--ink)}
-.journal-features{padding-block:clamp(50px,7vw,95px)}
-.journal-features h2{font-family:var(--hand);font-size:clamp(2rem,4.5vw,3.55rem);font-weight:400;line-height:1.26;letter-spacing:-.045em}
-.journal-features h2 em{font:italic 400 1.15em Newsreader,Georgia,serif;color:var(--forest)}
-.journal-feature{padding:26px;box-shadow:3px 4px 0 #ded5c6;border-radius:3px}
-.journal-feature-blue{background:var(--blue)}.journal-feature-sage{background:var(--sage)}.journal-feature-butter{background:var(--butter)}
-.journal-feature-icon{display:inline-block;font-size:1.5rem;color:var(--forest);line-height:1;margin-bottom:15px}
-.journal-feature h3{font-size:1.25rem;margin-bottom:12px}
-.journal-feature p{font-size:.94rem;color:var(--ink);line-height:1.6}
 .journal-road-caption{line-height:1.55}
 .journal-road-caption p:last-child{margin:0;font-size:.8rem;line-height:1.55;color:#49463f}
 @media(max-width:1060px){.home-page .custom-navbar .container{width:calc(100% - 54px)}}
 @media(max-width:760px){.home-page .custom-navbar .container{width:calc(100% - 36px)}.journal-actions .btn{font-size:.85rem;padding:11px 15px;min-height:45px}.journal-road-caption p:last-child{font-size:.88rem}}
 @media(prefers-reduced-motion:reduce){.journal-plane{transform:none!important}}
+
+
+/* Interactive public sample uses isolated fictional data. */
+.journal-demo{padding:95px 0 100px;position:relative}
+.journal-demo .demo-header{display:flex;justify-content:space-between;align-items:end;gap:30px;margin-bottom:35px}
+.journal-demo .handtitle{font-family:var(--hand);font-size:clamp(2rem,4.5vw,3.65rem);font-weight:400;line-height:1.22;margin:0;letter-spacing:-.065em}
+.journal-demo .handtitle em{font-family:Newsreader,Georgia,serif;font-style:italic;color:var(--forest);font-size:1.17em}
+.journal-demo .demo-header p{margin:12px 0 0;color:var(--muted);max-width:450px}
+.journal-demo .sample-label{font-size:.77rem;color:var(--muted);font-weight:650;border:1px solid var(--border);padding:7px 12px;white-space:nowrap}
+.journal-demo .dashboard{display:grid;grid-template-columns:280px 1fr;gap:24px;align-items:start}
+.journal-demo .dash-side{background:var(--white);border:1px solid var(--border);padding:25px;box-shadow:3px 4px 0 #ded5c6;position:relative}
+.journal-demo .dash-side h3{font-family:var(--hand);font-size:1.5rem;font-weight:400;margin:0 0 20px}
+.journal-demo .next-card{padding:16px;background:var(--blue);border:1px solid #b7cdd2;transform:rotate(-1deg);margin:0 0 20px}
+.journal-demo .next-card .title{font-weight:700;font-size:1rem;margin:0 0 4px}
+.journal-demo .next-card .date{font-size:.8rem;color:#42564c;margin:0}
+.journal-demo .dash-side .prepared strong{font-size:.8rem}
+.journal-demo .meter{height:6px;background:#e4dfd4;border-radius:8px;margin-top:8px;overflow:hidden}
+.journal-demo .meter span{display:block;height:100%;width:50%;background:var(--forest);transition:width .2s}
+.journal-demo .prepared small{font-size:.75rem;color:var(--muted);display:block;margin-top:7px}
+.journal-demo .dash-side .label{font-size:.78rem;color:var(--muted);margin-bottom:5px}
+.journal-demo .dash-side .support{border-top:1px dashed var(--border);margin-top:20px;padding-top:14px;font-size:.85rem}
+.journal-demo .dash-main{background:var(--white);border:1px solid var(--border);box-shadow:4px 5px 0 #ded5c6;min-width:0}
+.journal-demo .event-top{padding:24px 28px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:15px}
+.journal-demo .event-top h3{font-family:Anton,sans-serif;font-size:clamp(1.75rem,3vw,2.5rem);font-weight:400;margin:0 0 4px;letter-spacing:.005em;line-height:1.1}
+.journal-demo .event-top p{margin:0;font-size:.86rem;color:var(--muted)}
+.journal-demo .boarding{font-family:var(--hand);font-size:1.05rem;color:var(--forest);transform:rotate(-4deg);border:2px dashed var(--forest);padding:5px 9px;white-space:nowrap}
+.journal-demo .tabs{display:flex;gap:8px;overflow-x:auto;padding:12px 26px 0;border-bottom:1px solid var(--border)}
+.journal-demo .tab{white-space:nowrap;background:none;border:0;border-bottom:3px solid transparent;padding:10px 12px 11px;font-size:.87rem;font-weight:600;color:var(--muted);cursor:pointer}
+.journal-demo .tab[aria-selected=true]{color:var(--forest);border-bottom-color:var(--forest)}
+.journal-demo .tab-panel{padding:22px 28px 29px;min-height:245px}
+.journal-demo .tab-panel[hidden]{display:none!important}
+.journal-demo .tab-panel h4{font:400 1.25rem var(--hand);margin:0 0 16px;color:var(--ink)}
+.journal-demo .schedule-item{display:grid;grid-template-columns:90px 1fr;gap:10px;border-bottom:1px dashed var(--border);padding:12px 0}
+.journal-demo .schedule-item:last-child{border:0}
+.journal-demo .schedule-time{font-size:.81rem;font-weight:700;color:var(--forest)}
+.journal-demo .schedule-item strong{display:block;font-size:.94rem}
+.journal-demo .schedule-item small{font-size:.79rem;color:var(--muted)}
+.journal-demo .flight-demo{border:1px solid var(--border);padding:17px;background:#f7f3e9}
+.journal-demo .flight-route-demo{display:flex;justify-content:space-between;gap:8px;align-items:center;font:400 1.8rem Anton,sans-serif}
+.journal-demo .flight-route-demo span{font:1.15rem var(--type);color:var(--forest)}
+.journal-demo .flight-meta{font-size:.8rem;display:flex;justify-content:space-between;gap:12px;margin-top:5px;color:var(--muted);flex-wrap:wrap}
+.journal-demo .flight-demo p,.journal-demo .stay-content p{font-size:.85rem;color:var(--muted);margin:12px 0 0}
+.journal-demo .packing-row{display:flex;align-items:center;gap:12px;padding:9px 1px;border-bottom:1px dashed var(--border);font-size:.92rem}
+.journal-demo .packing-row input{width:20px;height:20px;accent-color:var(--forest);flex:none}
+.journal-demo .packing-row input:checked+span{text-decoration:line-through;color:var(--muted)}
+.journal-demo .stay-content strong{font-size:1rem;display:block}
+@media(max-width:760px){
+.journal-demo{padding:57px 0 65px}
+.journal-demo .demo-header{align-items:start;flex-direction:column;gap:15px;margin-bottom:22px}
+.journal-demo .dashboard{grid-template-columns:1fr;gap:18px}
+.journal-demo .dash-side{padding:17px;display:grid;grid-template-columns:1fr 1fr;gap:13px;align-items:center}
+.journal-demo .dash-side h3{margin:0;grid-column:1/-1;font-size:1.35rem}
+.journal-demo .next-card{margin:0;padding:11px}
+.journal-demo .dash-side .support{grid-column:1/-1;margin:0;padding-top:12px}
+.journal-demo .event-top{padding:19px 16px;align-items:start}
+.journal-demo .event-top h3{font-size:1.8rem}
+.journal-demo .event-top p{font-size:.78rem}
+.journal-demo .boarding{font-size:.79rem;padding:4px 6px;white-space:normal}
+.journal-demo .tabs{padding:7px 10px 0;gap:0}
+.journal-demo .tab{padding:9px 12px;font-size:.8rem}
+.journal-demo .tab-panel{padding:17px 16px;min-height:245px}
+.journal-demo .schedule-item{grid-template-columns:66px 1fr}
+}
+
+.journal-demo .handtitle{letter-spacing:-.045em}
+.journal-demo .handtitle em{font-weight:400}
+.journal-demo .dashboard{grid-template-columns:280px minmax(0,1fr)}
+.journal-demo p,.journal-demo small{line-height:1.55}
+.journal-demo .tab:focus-visible,.journal-demo [role="tabpanel"]:focus-visible,.journal-demo input:focus-visible{outline:2px solid var(--forest);outline-offset:2px}
+.journal-demo .tab{font-family:var(--type)}
+.journal-demo .tab-panel .flight-route-demo span{font-size:clamp(.65rem,2.4vw,1.15rem);white-space:nowrap}
+@media(max-width:760px){.journal-demo .dashboard{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:380px){.journal-demo .event-top{flex-wrap:wrap}.journal-demo .tabs{padding-inline:8px}.journal-demo .tab{padding-inline:9px}.journal-demo .dash-side{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}

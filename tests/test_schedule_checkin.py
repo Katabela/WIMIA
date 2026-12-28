@@ -152,5 +152,11 @@ def test_hero_tagline(client):
     assert 'journal-cutout' in html and 'journal-sign-heading' in html
     assert 'How it works</a>' not in html and 'Sample itinerary</a>' not in html
     assert 'href="/auth/login"' in html and 'href="/auth/register"' in html
-    assert 'Example itinerary · demo data' not in html
+    assert 'Example itinerary · demo data' in html
+    assert 'Your next trip, <em>at a glance.</em>' in html
+    assert 'Less organizing.' not in html
+    assert 'id="sample"' in html and 'id="demo-packing-count"' in html
+    for section in ("schedule", "flights", "stay", "packing"):
+        assert f'aria-controls="panel-{section}"' in html
+        assert f'id="panel-{section}"' in html
     assert b"plane.png" in response.data and b"scroll-quote" in response.data
