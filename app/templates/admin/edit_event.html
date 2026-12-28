@@ -1,2 +1,12 @@
 {% extends 'partials/base.html' %}{% block title %}Edit itinerary | WIMIA{% endblock %}
-{% block content %}<div class="container page-shell"><a class="back-link" href="{{ url_for('admin.drafts' if event.status == 'draft' else 'admin.dashboard') }}">← {{ 'Drafts' if event.status == 'draft' else 'Manage events' }}</a><header class="page-header dashboard-heading"><div><div class="eyebrow">Edit itinerary</div><h1><span class="paper-title">{{ event.name }}</span></h1><p class="muted">Review your event details and publish updates when ready.</p></div></header><form method="post" enctype="multipart/form-data"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% include 'admin/_event_form.html' %}</form></div>{% endblock %}
+{% block content %}<div class="container page-shell"><a class="back-link" href="{{ url_for('admin.drafts' if event.status == 'draft' else 'admin.dashboard') }}">← {{ 'Drafts' if event.status == 'draft' else 'Manage events' }}</a><header class="page-header dashboard-heading"><div><div class="eyebrow">Edit itinerary</div><h1><span class="paper-title">{{ event.name }}</span></h1><p class="muted">Review your event details and publish updates when ready.</p></div></header><form method="post" enctype="multipart/form-data"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% include 'admin/_event_form.html' %}</form>
+{% if event.status == 'published' %}
+<section class="panel event-cancel-panel" id="cancel-event" aria-labelledby="cancel-event-heading">
+  <div><h2 id="cancel-event-heading">Cancel event</h2><p class="muted mb-0">Mark this itinerary as cancelled and notify all assigned coaches. The event will remain in your event history.</p></div>
+  <form method="post" action="{{ url_for('admin.delete_event',event_id=event.id) }}" data-confirm="Cancel this event and notify all assigned coaches?">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="btn btn-outline-danger">Cancel event</button>
+  </form>
+</section>
+{% endif %}
+</div>{% endblock %}

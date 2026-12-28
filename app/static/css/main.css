@@ -222,3 +222,31 @@ h3,h4,h5{font-family:Inter,Arial,sans-serif;letter-spacing:-.035em;font-weight:7
 /* Keep the editable itinerary within its viewport, even at 320px. */
 @media(max-width:900px){.form-layout{grid-template-columns:minmax(0,1fr)}.form-layout>.stack,.form-index,.form-section{min-width:0}}
 @media(max-width:580px){.form-grid{grid-template-columns:minmax(0,1fr)}.form-section input,.form-section select,.form-section textarea{min-width:0;max-width:100%}.form-actions>.d-flex{flex-wrap:wrap}.entry-header{flex-wrap:wrap}}
+
+/* Destructive actions stay inside the editor, separate from saving an itinerary. */
+.event-cancel-panel{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;margin:24px 0 0 244px;border-color:#d6aa9c;background:#fff8f2;box-shadow:none;scroll-margin-top:24px}
+.event-cancel-panel>div{flex:1;min-width:200px}
+.event-cancel-panel h2{font-size:1.4rem;color:#803e33;margin-bottom:8px}
+.event-cancel-panel form{margin:0}
+.form-index .event-cancel-link{color:#803e33}
+@media(max-width:900px){.event-cancel-panel{margin-left:0}}
+@media(max-width:580px){.event-cancel-panel>div{min-width:0;flex-basis:100%}.event-cancel-panel form,.event-cancel-panel button{width:100%}}
+
+/* Personal packing checklist. The native progress element also works without JS. */
+.packing-panel .packing-personal{font-size:.83rem;margin:-3px 0 14px}
+.packing-progress-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.88rem;font-weight:650;color:var(--forest);margin:0 0 8px}
+.packing-progress{height:11px;margin-bottom:15px;background:var(--sage);border-radius:6px}
+.packing-progress::-webkit-progress-bar{background:var(--sage);border-radius:6px}
+.packing-progress::-webkit-progress-value{background:var(--forest);border-radius:6px;transition:width .2s ease}
+.packing-progress::-moz-progress-bar{background:var(--forest);border-radius:6px}
+.packing-items{display:flex;flex-direction:column}
+.packing-check{display:flex;align-items:center;gap:12px;min-height:46px;padding:10px 0;border-bottom:1px dashed var(--border);cursor:pointer;line-height:1.45}
+.packing-check:last-child{border-bottom:0}
+.packing-check input{width:21px;height:21px;flex:none;margin:0;cursor:pointer}
+.packing-check span{min-width:0;overflow-wrap:anywhere}
+.packing-check input:checked+span{color:var(--muted);text-decoration:line-through}
+.packing-readonly .packing-check,.packing-readonly .packing-check input{cursor:default}
+.packing-save-status{min-height:1.5em;padding-top:12px}
+.packing-save-status.is-error{color:#993d30}
+.packing-check input:not(:checked){background-color:var(--white);border:1.5px solid #818b76}
+.packing-check input:checked{border-color:var(--forest)}

@@ -42,8 +42,17 @@
 {% if event.team_info or event.style or event.cheer_level %}<section class="panel"><h2>Event notes</h2><p>{{ event.style or '' }} {{ event.cheer_level or '' }}</p><p class="prelines">{{ event.team_info or '' }}</p></section>{% endif %}
 </div><aside class="stack">
 <section class="panel" id="stay"><h2>Accommodation</h2>{% if event.accommodation_name or event.accommodation_address %}<h3>{{ event.accommodation_name }}</h3><p>{{ event.accommodation_address or '' }}</p>{% if event.accommodation_airbnb_link and event.accommodation_airbnb_link.startswith(('https://','http://')) %}<a target="_blank" rel="noopener noreferrer" href="{{ event.accommodation_airbnb_link }}">View accommodation ↗</a>{% endif %}{% else %}<p class="muted">Accommodation to be confirmed.</p>{% endif %}</section>
-<section class="panel" id="packing"><h2>Packing checklist</h2><p class="muted">{{ checked|length }} of {{ packing|length }} complete</p>{% if packing %}<progress class="packing-progress" value="{{ checked|length }}" max="{{ packing|length }}" aria-label="Packing checklist progress">{{ checked|length }} of {{ packing|length }} complete</progress>{% endif %}
-{% if not managing and event.status=='published' %}<form method="post" action="{{ url_for('main.update_packing',event_id=event.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% for item in packing %}<label class="check-row"><input type="checkbox" name="items" value="{{ item }}" {% if item in checked %}checked{% endif %}>{{ item }}</label>{% endfor %}<button class="btn btn-primary mt-3 w-100">Save checklist</button></form>{% else %}<ul>{% for item in packing %}<li>{{ item }}</li>{% endfor %}</ul>{% endif %}</section>
+<section class="panel packing-panel" id="packing" aria-labelledby="packing-heading">
+  <h2 id="packing-heading">Packing checklist</h2>
+  {% if managing %}<p class="muted packing-personal">Your personal checklist</p>{% endif %}
+  {% if packing %}
+    <div class="packing-progress-heading"><span data-packing-count aria-live="polite">{{ checked|length }} of {{ packing|length }} complete</span><span data-packing-percent aria-hidden="true">{{ (checked|length / packing|length * 100)|round|int }}%</span></div>
+    <progress class="packing-progress" value="{{ checked|length }}" max="{{ packing|length }}" aria-label="Packing checklist progress">{{ checked|length }} of {{ packing|length }} complete</progress>
+    {% if packing_editable %}<form method="post" action="{{ url_for('main.update_packing',event_id=event.id) }}" data-packing-form><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% else %}<div class="packing-readonly">{% endif %}
+      <div class="packing-items">{% for item in packing %}<label class="packing-check"><input class="form-check-input" type="checkbox" {% if packing_editable %}name="items" value="{{ item }}"{% else %}disabled{% endif %} {% if item in checked %}checked{% endif %}><span>{{ item }}</span></label>{% endfor %}</div>
+      {% if packing_editable %}<p class="packing-save-status muted small mb-0" data-packing-status role="status" hidden></p><button type="submit" class="btn btn-primary mt-3 w-100" data-packing-save>Save checklist</button></form>{% else %}<p class="muted small mt-2 mb-0">This checklist is read-only because the event was cancelled.</p></div>{% endif %}
+  {% else %}<p class="muted mb-0">No packing items have been added yet.</p>{% endif %}
+</section>
 <section class="panel" id="contact"><h2>Need assistance?</h2><p class="muted">Contact your event coordinator with travel or schedule questions.</p>
 {% if event.coach_name %}<strong>{{ event.coach_name }}</strong>{% endif %}
 {% if event.coach_email %}<p class="contact-email">{{ event.coach_email }}</p>{% endif %}{% if event.coach_phone %}<p><a href="tel:{{ event.coach_phone }}">{{ event.coach_phone }}</a></p>{% endif %}

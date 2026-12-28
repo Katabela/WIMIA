@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from uuid import uuid4
 from io import BytesIO
-from flask import Blueprint, current_app, render_template, redirect, send_file, send_from_directory, url_for, request, flash, abort
+from flask import Blueprint, current_app, render_template, redirect, send_file, send_from_directory, url_for, request, flash, abort, jsonify
 from flask_login import current_user, login_required
 from app.extensions import db
 from app.models import Assignment, Event, PackingCheck, User
@@ -107,16 +107,19 @@ def profile_photo(user_id, version):
 def event_detail(event_id):
     event = accessible_event(event_id)
     flights = event.flights if can_manage(event) else own_flights(event, current_user)
-    checked = {c.item for c in PackingCheck.query.filter_by(user_id=current_user.id, event_id=event.id)}
+    packing = packing_items(event)
+    checked = {c.item for c in PackingCheck.query.filter_by(user_id=current_user.id, event_id=event.id)} & set(packing)
     return render_template("event_detail.html", event=event, flights=flights,
-        packing=packing_items(event), checked=checked, contact=email_links(event, current_user), managing=can_manage(event),
+        packing=packing, checked=checked, packing_editable=event.status in ("published", "draft"), contact=email_links(event, current_user), managing=can_manage(event),
         checkin_links={f.id: airline_checkin(f) for f in flights}, schedule_groups=schedule_groups(event), schedule_notes_text=schedule_text(event))
 
 @web.post("/event/<int:event_id>/packing")
 @login_required
 def update_packing(event_id):
     event = accessible_event(event_id)
-    if event.status != "published" or not Assignment.query.filter_by(event_id=event.id, user_id=current_user.id).first():
+    # accessible_event enforces assignment or management permission. Each user
+    # saves only their own checklist, including coordinators viewing the event.
+    if event.status not in ("published", "draft"):
         abort(403)
     selected = set(request.form.getlist("items"))
     allowed = set(packing_items(event))
@@ -126,6 +129,10 @@ def update_packing(event_id):
     for item in selected:
         db.session.add(PackingCheck(user_id=current_user.id, event_id=event.id, item=item))
     db.session.commit()
+    if request.accept_mimetypes.best_match(["text/html", "application/json"]) == "application/json":
+        response = jsonify(saved=True, checked=len(selected), total=len(allowed))
+        response.headers["Cache-Control"] = "private, no-store"
+        return response
     flash("Packing checklist saved.", "success")
     return redirect(url_for("main.event_detail", event_id=event.id) + "#packing")
 

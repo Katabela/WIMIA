@@ -70,3 +70,68 @@ document.addEventListener("DOMContentLoaded", () => {
   checks.forEach(check => check.addEventListener("change", updatePacking));
   updatePacking();
 });
+
+// Personal packing: update progress immediately, then persist changes in order.
+// The ordinary POST form remains available without JavaScript or if saving fails.
+document.addEventListener("DOMContentLoaded", () => {
+  const form = document.querySelector("[data-packing-form]");
+  if (!form || !window.fetch || !window.FormData) return;
+  const section = form.closest("#packing");
+  const checks = Array.from(form.querySelectorAll('input[name="items"]'));
+  const progress = section.querySelector(".packing-progress");
+  const count = section.querySelector("[data-packing-count]");
+  const percent = section.querySelector("[data-packing-percent]");
+  const feedback = section.querySelector("[data-packing-status]");
+  const saveButton = section.querySelector("[data-packing-save]");
+  if (!checks.length || !progress || !count || !percent || !feedback || !saveButton) return;
+  let revision = 0, savedRevision = 0, saving = false;
+  function renderProgress() {
+    const completed = checks.filter(check => check.checked).length;
+    progress.value = completed;
+    const label = completed + " of " + checks.length + " complete";
+    progress.textContent = label;
+    count.textContent = label;
+    percent.textContent = Math.round(completed / checks.length * 100) + "%";
+  }
+  function show(message, failed = false) {
+    feedback.hidden = false;
+    feedback.textContent = message;
+    feedback.classList.toggle("is-error", failed);
+    saveButton.hidden = !failed;
+  }
+  async function persist() {
+    if (saving || savedRevision === revision) return;
+    saving = true;
+    show("Saving checklist…");
+    try {
+      // Queue a second request if another box changes while a save is in flight.
+      while (savedRevision !== revision) {
+        const current = revision;
+        const response = await fetch(form.action, {
+          method: "POST", body: new FormData(form),
+          credentials: "same-origin", redirect: "error", headers: {Accept: "application/json"}
+        });
+        if (!response.ok) throw new Error("Unable to save checklist");
+        const result = await response.json();
+        if (!result.saved || result.total !== checks.length) throw new Error("Checklist changed");
+        savedRevision = current;
+      }
+      show("Checklist saved.");
+    } catch (error) {
+      show("Changes not saved. Try again, or reload if the itinerary has changed.", true);
+    } finally {
+      saving = false;
+    }
+  }
+  checks.forEach(check => check.addEventListener("change", () => {
+    revision += 1;
+    renderProgress();
+    persist();
+  }));
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    persist();
+  });
+  renderProgress();
+  show("Changes save automatically.");
+});

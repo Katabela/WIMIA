@@ -17,7 +17,7 @@
 {{ field('flight_confirmation_code','Booking reference (private)',f.flight_confirmation_code if f else '') }}
 {{ textarea('flight_travel_notes','Flight notes / arrival times / terminals',f.travel_notes if f else '') }}
 </div></div>{% endmacro %}
-<div class="form-layout"><nav class="form-index panel" aria-label="Itinerary sections">{% for id,title in [('basics','Event details'),('schedule','Schedule'),('coaches','Assign coaches'),('travel','Travel & flights'),('stay','Accommodation'),('contact','Contact & packing')] %}<a href="#{{ id }}">{{ title }}</a>{% endfor %}</nav>
+<div class="form-layout"><nav class="form-index panel" aria-label="Itinerary sections">{% for id,title in [('basics','Event details'),('schedule','Schedule'),('coaches','Assign coaches'),('travel','Travel & flights'),('stay','Accommodation'),('contact','Contact & packing')] %}<a href="#{{ id }}">{{ title }}</a>{% endfor %}{% if event and event.status == 'published' %}<a href="#cancel-event" class="event-cancel-link">Cancel event</a>{% endif %}</nav>
 <div class="stack">
 <section id="basics" class="panel form-section"><h2>Event details</h2><p>Give your itinerary a clear name and destination.</p><div class="form-grid">
 {{ field('name','Event name',event.name if event else '',required=true) }}{{ field('location','Location / venue',event.location if event else '',required=true) }}
