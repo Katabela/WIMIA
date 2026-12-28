@@ -142,6 +142,7 @@ class Notification(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     event_id = db.Column(db.Integer, db.ForeignKey("events.id", ondelete="CASCADE"), nullable=True)
+    requested_by_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     kind = db.Column(db.String(30), nullable=False)
     dedupe_key = db.Column(db.String(160), unique=True, nullable=False)
     state = db.Column(db.String(20), nullable=False, default="pending")
@@ -149,7 +150,7 @@ class Notification(db.Model):
     available_at = db.Column(db.DateTime, nullable=False)
     claimed_at = db.Column(db.DateTime)
     sent_at = db.Column(db.DateTime)
-    user = db.relationship("User")
+    user = db.relationship("User", foreign_keys=[user_id])
     event = db.relationship("Event")
 
 

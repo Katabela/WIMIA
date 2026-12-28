@@ -4,8 +4,8 @@
 {% block content %}
 <div class="container page-shell profile-page">
   <a class="back-link" href="{{ return_to if setup and return_to else url_for('main.dashboard') }}">← Back to dashboard</a>
-  <header class="profile-page-heading"><div class="eyebrow">Your account</div>
-    <h1>{{ 'Set up your account' if setup else 'Your profile' }}</h1>
+  <header class="profile-page-heading dashboard-heading"><div class="eyebrow">Your account</div>
+    <h1><span class="paper-title">{{ 'Set up your account' if setup else 'Your profile' }}</span></h1>
     <p class="muted">Manage how you appear in WIMIA. A photo and date of birth are optional.</p>
   </header>
   <form method="post" action="{{ url_for('main.update_profile') }}" enctype="multipart/form-data">

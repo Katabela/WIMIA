@@ -1,0 +1,25 @@
+{% extends 'partials/base.html' %}{% block title %}Coaches | WIMIA{% endblock %}
+{% from 'partials/_avatar.html' import avatar %}
+{% block content %}
+<div class="container page-shell">
+  <header class="page-header dashboard-heading">
+    <div><div class="eyebrow">Coordinator workspace</div><h1><span class="paper-title">Coaches</span></h1>
+      <p class="muted">{{ 'Your coach directory and account invitations.' if current_user.role == 'admin' else 'Coaches assigned to your events.' }}</p>
+    </div>
+    <a href="{{ url_for('admin.send_signup_link') }}" class="btn btn-primary">+ Invite coach</a>
+  </header>
+  <div class="page-header list-toolbar"><h2>Coach directory <span class="list-count">({{ users|length }})</span></h2>
+    <input type="search" id="event-search" class="form-control" aria-label="Search coaches" placeholder="Search name or email">
+  </div>
+  <div class="stack" id="event-list">
+    {% for user in users %}
+    <article class="panel directory-item" data-search="{{ (user.fullname ~ ' ' ~ user.email)|lower }}">
+      {{ avatar(user, 'profile-avatar-lg') }}
+      <div class="directory-person"><h3>{{ user.fullname }}</h3><p class="muted mb-0">{{ user.email }}</p></div>
+      <span class="status {{ 'draft' if user.invite_pending else 'published' }}">{{ 'Invitation pending' if user.invite_pending else 'Active account' }}</span>
+    </article>
+    {% else %}<div class="empty-state">No coaches in your directory yet. {{ 'Invite a coach to get started.' if current_user.role == 'admin' else 'Assign a coach when you create or edit an itinerary.' }}</div>{% endfor %}
+    <p class="empty-state" id="no-matches" hidden>No matching coaches.</p>
+  </div>
+</div>
+{% endblock %}

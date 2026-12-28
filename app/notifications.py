@@ -23,9 +23,10 @@ def activation_token(user):
     return invitation_serializer().dumps({"id": user.id, "email": user.email})
 
 
-def queue_notice(user, kind, event=None, key=None):
+def queue_notice(user, kind, event=None, key=None, requested_by_id=None):
     db.session.add(Notification(user_id=user.id, event_id=event.id if event else None,
-        kind=kind, dedupe_key=key or uuid4().hex, available_at=utcnow(), state="pending", attempts=0))
+        kind=kind, dedupe_key=key or uuid4().hex, available_at=utcnow(), state="pending", attempts=0,
+        requested_by_id=requested_by_id))
 
 
 def queue_reminders(now=None):

@@ -1,0 +1,44 @@
+{% extends 'partials/base.html' %}{% block title %}Email | WIMIA{% endblock %}
+{% block content %}
+<div class="container page-shell">
+  <header class="page-header dashboard-heading">
+    <div><div class="eyebrow">Coordinator workspace</div><h1><span class="paper-title">Email</span></h1>
+      <p class="muted">Track invitations, itinerary updates and automatic reminders.</p></div>
+    <a class="btn btn-outline-secondary" href="{{ url_for('admin.send_signup_link') }}">Invite coach</a>
+  </header>
+  {% set queued = delivery_counts.pending + delivery_counts.sending %}
+  <div class="email-stats" aria-label="Email delivery statistics">
+    {% for key, label, total, detail in [('queued','Queued',queued,'Waiting or in progress'),('sent','Sent',delivery_counts.sent,'Accepted by the email provider'),('failed','Failed',delivery_counts.failed,'After retry attempts'),('skipped','Skipped',delivery_counts.skipped,'No longer applicable')] %}
+    <a href="{{ url_for('admin.email_delivery', status=key) }}" class="metric email-metric {{ 'selected' if status == key else '' }}" {% if status == key %}aria-current="true"{% endif %}>
+      <strong>{{ total }}</strong><span>{{ label }}</span><small>{{ detail }}</small>
+    </a>
+    {% endfor %}
+  </div>
+  <section class="panel email-activity">
+    <div class="page-header list-toolbar"><div><h2>Delivery activity</h2><p class="muted mb-0">Showing {{ page.total }} {{ 'notice' if page.total == 1 else 'notices' }}{% if status != 'all' %} · {{ status|capitalize }}{% endif %}</p></div>
+      <form method="get" class="email-filter">
+        <label for="delivery-status" class="visually-hidden">Filter delivery status</label>
+        <select class="form-select" name="status" id="delivery-status">
+          {% for option in ['all','queued','sent','failed','skipped'] %}<option value="{{ option }}" {% if status == option %}selected{% endif %}>{{ 'All statuses' if option == 'all' else option|capitalize }}</option>{% endfor %}
+        </select><button class="btn btn-outline-secondary" type="submit">Filter</button>
+      </form>
+    </div>
+    {% set kinds={'invite':'Coach invitation','assigned':'Itinerary assigned','updated':'Itinerary updated','week':'Week-before reminder','day':'Day-before reminder','cancelled':'Event cancellation'} %}
+    {% set labels={'pending':'Queued','sending':'Sending','sent':'Sent','failed':'Failed','skipped':'Skipped'} %}
+    {% if page.items %}
+      <div class="email-list">
+      {% for notice in page.items %}
+      <article class="email-row">
+        <div class="email-kind"><strong>{{ kinds.get(notice.kind,notice.kind|capitalize) }}</strong><span class="muted">{{ notice.event.name if notice.event else 'Account invitation' }}</span></div>
+        <div class="email-recipient"><strong>{{ notice.user.fullname }}</strong><span class="muted">{{ notice.user.email }}</span></div>
+        <div class="email-state"><span class="delivery-badge delivery-{{ notice.state }}">{{ labels.get(notice.state,notice.state|capitalize) }}</span><small>{{ notice.attempts }} {{ 'attempt' if notice.attempts == 1 else 'attempts' }}</small></div>
+        <div class="email-time muted">{% if notice.sent_at %}<small>Sent (UTC)</small>{{ notice.sent_at.strftime('%b %d, %Y · %H:%M') }}{% elif notice.state == 'pending' %}<small>Available (UTC)</small>{{ notice.available_at.strftime('%b %d, %Y · %H:%M') }}{% elif notice.state == 'sending' and notice.claimed_at %}<small>Started (UTC)</small>{{ notice.claimed_at.strftime('%b %d, %Y · %H:%M') }}{% else %}—{% endif %}</div>
+      </article>
+      {% endfor %}
+      </div>
+      {% if page.pages > 1 %}<nav aria-label="Delivery history pages" class="delivery-pagination">{% if page.has_prev %}<a class="btn btn-outline-secondary btn-sm" href="{{ url_for('admin.email_delivery',status=status,page=page.prev_num) }}">← Previous</a>{% endif %}<span>Page {{ page.page }} of {{ page.pages }}</span>{% if page.has_next %}<a class="btn btn-outline-secondary btn-sm" href="{{ url_for('admin.email_delivery',status=status,page=page.next_num) }}">Next →</a>{% endif %}</nav>{% endif %}
+    {% else %}<div class="empty-state">No {{ '' if status == 'all' else status ~ ' ' }}email notices yet.</div>{% endif %}
+  </section>
+  <p class="muted small mt-3">Delivery status comes from the WIMIA notification queue. Sent does not confirm the message was opened or reached an inbox. Registration verification emails are not included.{% if current_user.role == 'manager' %} You can see email notices for your own events and standalone invitations you send; older unattributed invitations are visible to admins only.{% endif %}</p>
+</div>
+{% endblock %}

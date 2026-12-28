@@ -1,13 +1,14 @@
-{% extends 'partials/base.html' %} {% block content %}
-<div class="container mt-5">
-  <h2>Send Sign-Up Link</h2>
-  <form method="POST">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-    <div class="mb-3">
-      <label for="email" class="form-label">Coach's Email</label>
-      <input type="email" class="form-control" name="email" required />
-    </div>
-    <button type="submit" class="btn btn-primary">Send Invite</button>
+{% extends 'partials/base.html' %}{% block title %}Invite coach | WIMIA{% endblock %}
+{% block content %}
+<div class="container page-shell narrow-dashboard">
+  <a class="back-link" href="{{ url_for('admin.coaches') }}">← Back to coaches</a>
+  <header class="dashboard-heading page-header"><div><div class="eyebrow">Coaches</div>
+    <h1><span class="paper-title">Invite a coach</span></h1><p class="muted">Send a secure invitation to activate their WIMIA account.</p></div></header>
+  <form method="post" class="panel">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="mb-3"><label for="email" class="form-label">Coach's email</label>
+      <input type="email" class="form-control" name="email" id="email" autocomplete="email" required></div>
+    <button type="submit" class="btn btn-primary">Send invite</button>
   </form>
 </div>
 {% endblock %}

@@ -3,7 +3,7 @@
 {% block content %}
 <div class="container page-shell schedule-editor-page">
   <a class="back-link" href="{{ url_for('main.event_detail', event_id=event.id) }}#schedule">← Back to itinerary</a>
-  <header class="page-header"><div><div class="eyebrow">Edit schedule</div><h1>{{ event.name }}</h1>
+  <header class="page-header dashboard-heading"><div><div class="eyebrow">Edit schedule</div><h1><span class="paper-title">{{ event.name }}</span></h1>
     <p class="muted">{{ event.location }} · {{ event.timezone }}</p></div></header>
   <form method="post">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

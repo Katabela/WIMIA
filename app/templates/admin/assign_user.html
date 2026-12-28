@@ -1,20 +1,16 @@
-{% extends "partials/base.html" %} {% block title %}Assign User{% endblock %} {%
-block content %}
-<div class="container mt-4">
-  <h2>Assign User to Event: {{ event.name }}</h2>
-  <form method="POST">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-    <div class="mb-3">
-      <label>Select User</label>
-      <select name="user_id" class="form-select">
-        {% for user in users %}
-        <option value="{{ user.id }}">
-          {{ user.fullname }} ({{ user.email }})
-        </option>
-        {% endfor %}
-      </select>
-    </div>
-    <button type="submit" class="btn btn-primary">Assign</button>
+{% extends 'partials/base.html' %}{% block title %}Assign coach | WIMIA{% endblock %}
+{% block content %}
+<div class="container page-shell narrow-dashboard">
+  <a class="back-link" href="{{ url_for('main.event_detail', event_id=event.id) }}">← Back to itinerary</a>
+  <header class="page-header dashboard-heading"><div><div class="eyebrow">{{ event.name }}</div>
+    <h1><span class="paper-title">Assign a coach</span></h1><p class="muted">Choose a coach from your directory.</p></div></header>
+  <form method="post" class="panel">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="mb-3"><label for="user_id" class="form-label">Coach</label>
+      <select name="user_id" id="user_id" class="form-select" required>
+        {% for user in users %}<option value="{{ user.id }}">{{ user.fullname }} ({{ user.email }})</option>{% else %}<option value="">No coaches in your directory</option>{% endfor %}
+      </select></div>
+    <button type="submit" class="btn btn-primary" {% if not users %}disabled{% endif %}>Assign coach</button>
   </form>
 </div>
 {% endblock %}

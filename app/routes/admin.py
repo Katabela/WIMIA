@@ -141,14 +141,58 @@ def read_event(form, users):
     return values, parse_event_days(form), read_flights(form), selected, invite
 
 
-@admin_bp.route("/dashboard")
+def ordered_events(query):
+    return sorted(query.all(), key=lambda e: min((d.start_datetime for d in e.event_days), default=datetime.max))
+
+
+@admin_bp.get("/dashboard")
 @login_required
 @admin_required
 def dashboard():
-    events = sorted(event_query().all(), key=lambda e: min((d.start_datetime for d in e.event_days), default=datetime.max))
-    delivery = Notification.query.join(Event).filter(Event.id.in_([e.id for e in events])).all() if events else []
-    delivery_counts = {state: sum(n.state == state for n in delivery) for state in ("pending", "sending", "sent", "failed")}
-    return render_template("admin/dashboard.html", events=events, users=coach_directory(), delivery_counts=delivery_counts)
+    events = ordered_events(event_query().filter(Event.status != "draft"))
+    return render_template("admin/dashboard.html", events=events, drafts=False)
+
+
+@admin_bp.get("/drafts")
+@login_required
+@admin_required
+def drafts():
+    events = ordered_events(event_query().filter_by(status="draft"))
+    return render_template("admin/dashboard.html", events=events, drafts=True)
+
+
+@admin_bp.get("/coaches")
+@login_required
+@admin_required
+def coaches():
+    return render_template("admin/coaches.html", users=coach_directory())
+
+
+@admin_bp.get("/email")
+@login_required
+@admin_required
+def email_delivery():
+    # Admins see the entire outbox. Managers see notices for their events and
+    # standalone invitations they initiated, never another manager's contacts.
+    query = Notification.query
+    if current_user.role != "admin":
+        own_events = event_query().with_entities(Event.id)
+        query = query.filter(db.or_(Notification.event_id.in_(own_events),
+            db.and_(Notification.event_id.is_(None), Notification.requested_by_id == current_user.id)))
+    states = dict(query.with_entities(Notification.state, db.func.count(Notification.id))
+                  .group_by(Notification.state).all())
+    counts = {key: states.get(key, 0) for key in ("pending", "sending", "sent", "failed", "skipped")}
+    status = request.args.get("status", "all")
+    if status not in ("all", "queued", "sent", "failed", "skipped"):
+        status = "all"
+    filtered = query
+    if status == "queued":
+        filtered = query.filter(Notification.state.in_(("pending", "sending")))
+    elif status != "all":
+        filtered = query.filter_by(state=status)
+    page = filtered.order_by(Notification.id.desc()).paginate(per_page=30, max_per_page=30, error_out=False)
+    return render_template("admin/email_delivery.html", delivery_counts=counts, page=page, status=status)
+
 
 
 def save_event(event=None):
@@ -190,7 +234,7 @@ def save_event(event=None):
                 queue_notice(db.session.get(User, uid), "cancelled", event)
         db.session.commit()
         flash("Itinerary saved. " + ("Coach notifications are queued for delivery." if event.status != "draft" else "This draft is private."), "success")
-        return redirect(url_for("admin.dashboard"))
+        return redirect(url_for("admin.drafts" if event.status == "draft" else "admin.dashboard"))
     except (ValueError, EmailNotValidError) as error:
         db.session.rollback()
         flash(str(error), "danger")
@@ -240,7 +284,8 @@ def edit_schedule(event_id):
 @admin_required
 def delete_event(event_id):
     event = managed_event(event_id)
-    if event.status == "draft":
+    was_draft = event.status == "draft"
+    if was_draft:
         Notification.query.filter_by(event_id=event.id).delete()
         PackingCheck.query.filter_by(event_id=event.id).delete()
         db.session.delete(event)
@@ -251,7 +296,7 @@ def delete_event(event_id):
             queue_notice(assignment.user, "cancelled", event)
         flash("Event cancelled. Coaches will be notified.", "info")
     db.session.commit()
-    return redirect(url_for("admin.dashboard"))
+    return redirect(url_for("admin.drafts" if was_draft else "admin.dashboard"))
 
 
 @admin_bp.route("/event/<int:event_id>/assign", methods=["GET", "POST"])
@@ -276,7 +321,7 @@ def assign_user(event_id):
                 flash("Coach is already assigned.", "info")
         except ValueError as error:
             flash(str(error), "danger")
-        return redirect(url_for("admin.dashboard"))
+        return redirect(url_for("admin.drafts" if event.status == "draft" else "admin.dashboard"))
     return render_template("admin/assign_user.html", event=event, users=users)
 
 
@@ -303,7 +348,7 @@ def send_signup_link():
             email = normalized_email(request.form.get("email", ""))
             user = find_coach(email)
             if user.invite_pending:
-                queue_notice(user, "invite")
+                queue_notice(user, "invite", requested_by_id=current_user.id)
                 db.session.commit()
                 flash("Activation email queued for delivery.", "success")
             else:
